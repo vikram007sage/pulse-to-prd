@@ -7,7 +7,7 @@
 <h1>PulseToPRD</h1>
 <p class="lead">I built a tool for product teams to find recurring problems in app reviews and write a short plan for what to fix.</p>
 <p>Paste an app link or bring your own reviews. You can read the comments behind each finding, pick the ones that belong together and take them into a product discussion.</p>
-<div class="links"><a class="cta" href="./">Try the live product ↗</a><a href="#examples">See what I tried ↓</a></div></div>
+<div class="links"><a class="cta" href="./">Try the live product ↗</a><a href="#examples">See what I tried ↓</a><a href="#field">Would you keep this review? ↓</a></div></div>
 <figure><small>FROM THE ORIGINAL REVIEWS &nbsp; / &nbsp; PARAPHRASED</small>
 <div class="slip"><small>SPLITWISE &nbsp; · &nbsp; REV-003</small><p>A reviewer objected to the four-entry daily limit and the prompt to pay.</p></div>
 <div class="arrow">↓</div><div class="slip solution"><small>WHAT I WOULD TEST</small><p>Show how many free entries are left before someone starts adding a bill.</p></div>
@@ -27,16 +27,30 @@
 <p>I found two problems. The importer threw away short reviews, and the search let a word like “app” count as evidence. I kept short comments and added a topic check for each result. I also fixed a rule that read “feed” as “fee.”</p>
 <p>When I added two separate test comments about freezing and full-screen playback, Pulse found both. Then I checked a larger import by hand. I had missed a complaint about unclear video and another about the app resetting. I added those cases to the tests too. The search still depends on words and phrases I’ve accounted for.</p>
 <a href="https://github.com/vikram007sage/pulse-to-prd/blob/main/tests/test_public.py">Read the Facebook test ↗</a></div></section>
-<section id="engine"><div class="rail"><small>04 &nbsp; / &nbsp; HOW I BUILT IT</small><h2>From a search to a draft</h2></div><div>
+<section id="field"><div class="rail"><small>04 &nbsp; / &nbsp; OTHER APPS</small><h2>Would you keep this review?</h2><p>Try the first question before you open the answer.</p></div><div>
+<div class="slip solution"><small>GOOGLE MAPS &nbsp; / &nbsp; PARAPHRASE</small><p>You searched for <em>wrong directions</em>. A driver says the voice stopped reading street names aloud.</p></div>
+<details><summary>Does that belong in the PRD?</summary><p>I left it out. A route can be correct and still be hard to follow without street names. Those problems need different fixes.</p>
+<div class="compare"><div><small>BEFORE</small><strong>12 matches</strong>The search ignored “wrong”.</div><div><small>AFTER</small><strong>2 matches</strong>Both describe inaccurate directions.</div></div>
+<p>I ran both versions on the same 141 reviews. I now check for the subject and the condition near each other. That also catches a reviewer saying the directions were “way off”.</p></details>
+<details><summary>Uber · The stricter search missed a cancellation</summary><p>In 133 reviews, “drivers cancelling rides” originally found two poor matches. In one, the rider cancelled. The new search dropped both but returned nothing. A reviewer described a driver cancelling after going to the wrong house without using the word “ride”.</p><p>I’d search for “cancel” next and check who cancelled each time. The code can match word forms. It still struggles to tell who did what.</p></details>
+<details><summary>Spotify · What would I actually ship?</summary><p>Four of 148 reviews matched “too many ads”. One listener described several ads in a row. I’d first check playback logs to see whether separate breaks were being scheduled back to back.</p>
+<div class="slip"><small>EXCERPT FROM MY PROPOSAL</small><p>If a scheduled ad break just ended, play a track before starting another one. Test with two breaks queued together.</p></div>
+<p>I’d measure consecutive breaks per listening hour and watch ad revenue per hour. A long break with several ads could feel the same. The review alone can’t distinguish the two.</p></details>
+<h3>Read one of the six PRDs</h3>
+<p>I tried six apps in the live product. I picked one review for each proposal. Pulse pulled out a sentence and attached its ID. The proposed changes, checks and measures were written with AI assistance outside Pulse. I’ve paraphrased the reviews here.</p>
+<div id="prdTabs" class="tabs" aria-label="Choose a PRD"></div>
+<div class="example" id="prdExample" aria-live="polite"></div>
+<p class="fine">These are snapshots of Google Play imports. Apple returned no usable reviews when I tried Canva, Duolingo and Netflix. A CSV lets me test the exact same comments again.</p></div></section>
+<section id="engine"><div class="rail"><small>05 &nbsp; / &nbsp; HOW I BUILT IT</small><h2>From a search to a draft</h2></div><div>
 <p>“Paisa kat gaya” and “money deducted” share no words. I added common Hinglish phrases to the search and combined exact word matches with similar spellings. Pulse then checks each candidate before a PM chooses what goes in the brief.</p>
 <p>These snippets come from the Python code that runs Pulse. Open any question to see the relevant function.</p><div id="code"></div>
 <details><summary>How did I check the search?</summary><p>I wrote 18 questions about the original 450 reviews and picked one review I expected each question to find. In the earlier search, the target appeared in the first five results 18 times with hybrid search and 17 times with word search.</p><p>That test missed the Facebook problem. It didn’t penalize unrelated results alongside a useful one. I now test whether unrelated praise is rejected as well.</p><a href="https://github.com/vikram007sage/pulse-to-prd/blob/main/evals/offline.json">Original results ↗</a></details></div></section>
-<section><div class="rail"><small>05 &nbsp; / &nbsp; LIMITS</small><h2>What I can’t conclude</h2></div><div><p>A store link gives me a small, changing sample from India. It can miss older reviews and the comments shown first on a store page. For a specific period, I’d use a CSV export.</p><p>A one-star review doesn’t prove a customer left. A high priority score doesn’t prove a fix is worth building. And a valid review ID doesn’t guarantee an AI draft interpreted it correctly.</p>
+<section><div class="rail"><small>06 &nbsp; / &nbsp; LIMITS</small><h2>What I can’t conclude</h2></div><div><p>A store link gives me a small, changing sample requested from the India store. It can miss older reviews and the comments shown first on a store page. For a specific period, I’d use a CSV export.</p><p>A one-star review doesn’t prove a customer left. A high priority score doesn’t prove a fix is worth building. And a valid review ID doesn’t guarantee an AI draft interpreted it correctly.</p>
 <p>I designed the workflow and built the Python search, checks and web app with AI coding assistance. I haven’t measured whether using Pulse improves a team’s product decisions.</p>
 <div class="links"><a class="cta" href="./">Try your own app ↗</a><a href="https://github.com/vikram007sage/pulse-to-prd">Read the source ↗</a></div></div></section>
 </main>
 <script src="snippets.js"></script>
-<script>
+<script src="prds.js"></script><script>
 const examples=[
 ['Splitwise','003','When do people find out about the limit?','One user objected to the daily cap and the prompt to pay. I can’t tell from this alone whether an earlier warning would help.','Show remaining free entries before a person starts a bill.','How often people abandon an expense after starting it, alongside upgrades.'],
 ['Swiggy','022','Can food arrive before the train leaves?','The train left before the passenger received the food. I’d compare the promised arrival with the actual departure.','Stop offering train delivery when the estimated arrival is too close to departure.','Missed handoffs per train order, alongside orders declined by the new rule.'],
@@ -49,8 +63,24 @@ for(const [app,id,question,review,change,metric] of examples){
  get('open').href='archive.html#REV-'+id}
 }
 get('examplesList').firstChild.click()
+for(const [app,q,count,id,summary,sections] of exportsTried){
+ const b=document.createElement('button')
+ b.textContent=app
+ get('prdTabs').append(b)
+ b.onclick=()=>{
+   for(const tab of get('prdTabs').children)tab.setAttribute('aria-pressed',String(b===tab))
+   const panel=get('prdExample')
+   panel.replaceChildren()
+   function add(tag,text){const child=document.createElement(tag);child.textContent=text;panel.append(child)}
+   add('small',app+' · '+id+' · 1 selected from '+count+' reviews')
+   add('h3','Search for “'+q+'”')
+   add('p',summary)
+   for(const [label,body] of sections){add('strong',label);add('p',body)}
+ }
+}
+get('prdTabs').firstChild.click()
 for(const [title,desc,file,line,code] of snippets){
- const block=document.createElement('details');get('code').append(block)
+ const block=document.createElement('details');get('code').append(block);block.open=title.startsWith('07')
  for(const [tag,text] of [['summary',title.slice(5)],['p',desc],['pre',code],['a','Read the function ↗']]){
  const n=document.createElement(tag);n.textContent=text;block.append(n)
  if(tag==='a')n.href='https://github.com/vikram007sage/pulse-to-prd/blob/main/'+file+'#L'+line

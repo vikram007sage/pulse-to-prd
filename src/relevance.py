@@ -15,20 +15,28 @@ GROUPS = {
     "ads": "advert ad adverts advertising advertisements advertisement",
     "subscription": "subscriptions subscribed",
     "notifications": "notification alerts",
+    "wrong": "inaccurate incorrect erroneous",
+    "excess": "excessive constant constantly nonstop frequent frequently endless",
+    "depleted": "drain drains draining depleted depletes",
     "failed": "fails fail failing failure failures",
-    "cancel": "cancelled canceled cancelling cancellation",
+    "cancel": "cancelled canceled cancelling canceling cancellation cancellations cancels",
 }
 ALIASES={word:k for k,v in GROUPS.items() for word in [k,*v.split()]}
-IGNORE = ENGLISH_STOP_WORDS | set("app apps application issue issues users people customers complaints customer problem problems reports reporting reviews review saying common experience experiences getting using use tell bad good great nice best worst facebook google play store recent latest happening wrong working work fix please".split())
-WEAK={"failed","error","errors","broken","glitch","update","updates","new","missing","slow"}
+IGNORE = ENGLISH_STOP_WORDS | set("app apps application issue issues users people customers complaints customer problem problems reports reporting reviews review saying common experience experiences getting using use tell bad good great nice best worst store recent latest happening working work fix please".split())
 
 def words(text):
     text=re.sub(r"\bfull[\s-]+screen\b","fullscreen",text.lower())
     text=re.sub(r"\b(?:log|sign)[ -]in\b","login",text)
+    text=re.sub(r"\bway off\b","wrong",text)
+    text=re.sub(r"\b(too (many|much|often)|so many|a lot of|lots of|every(?: (?:few|\d+))?)\b","excess",text)
+    text=re.sub(r"\brun(?:ning|s)? out of\b","depleted",text)
     return set(re.findall(r"[a-z0-9]{2,}",text))-IGNORE
 
 def concepts(text):
-    return {ALIASES.get(w,w) for w in words(text)}
+    def root(w):
+        singular=w[:-1] if len(w)>3 and w.endswith("s") and not w.endswith(("ss","us","is")) else w
+        return ALIASES.get(w,ALIASES.get(singular,singular))
+    return {root(w) for w in words(text)}
 
 def search_terms(question):
     keys=concepts(question)
@@ -38,6 +46,9 @@ def search_terms(question):
     terms=set(keys)
     for key in keys:
         terms.update(GROUPS.get(key,"").split())
+    if re.search(r"\bnot working\b",question,re.I):
+        keys.add("failed")
+        terms.add("failed")
     return keys," ".join(sorted(terms))
 
 def playback_problem(sentence, require_problem):
@@ -54,21 +65,31 @@ def playback_problem(sentence, require_problem):
 
 
 def matches(question,keys,text):
-    found=concepts(text)&keys
-    if any(x in question.lower() for x in ("paisa kat gaya","paise kat gaye","wapas nahi")):
+    """Check each alternative independently. A shared noun alone is weak evidence."""
+    alternatives=re.split(r"\bor\b",question,flags=re.I)
+    if len(alternatives)>1:
+        return any(matches(q,search_terms(q)[0],text) for q in alternatives if q.strip())
+    lower=text.lower()
+    if any(p in question.lower() for p in ("paisa kat gaya","paise kat gaye","wapas nahi")):
         return bool(concepts(text) & {"payment","refund","paisa","paise"})
-    if not found:
+    # Keep conditions close to their subjects, even in long, multi-issue reviews.
+    required=keys-{"new","update"}
+    if any(phrase in question.lower() for phrase in HINGLISH_BRIDGES):
+        return bool(required & concepts(text))
+    if not required:
+        required=keys
+    if not required:
         return False
-    # "login failed" should never match merely because a payment failed.
-    specific=keys-WEAK
-    if specific and not found & specific and not re.search(r"\bor\b",question,re.I):
-        return False
-    if "playback" in keys and "playback" not in found:
-        return "glitch" in found and "glitch" in keys and bool(re.search(r"\bor\b",question,re.I))
-    if "playback" in found and ("playback" in question.lower() or keys & {"glitch","failed"}):
-        # A mention of posting a video is different from a failure while watching one.
-        return any(playback_problem(s,keys & {"glitch","failed"})
-                   for s in re.split(r"[.?!\n]",text.lower()))
-    if len(specific)>=3 and not any(x in question.lower() for x in HINGLISH_BRIDGES) and not re.search(r"\bor\b",question,re.I):
-        return len(found)>=2
-    return True
+    for sentence in re.split(r"[.?!;\n]",lower):
+        tokens=sentence.split()
+        for start in range(0,max(1,len(tokens)-15),6):
+            window=" ".join(tokens[start:start+21])
+            found=concepts(window)
+            if re.search(r"\b(?:won.t|can.t|doesn.t|unable to|not working|no longer works)\b",window):
+                found.add("failed")
+            if "playback" in required and ("playback" in question.lower() or required & {"glitch","failed"}):
+                if not playback_problem(window,True):
+                    continue
+            if required <= found:
+                return True
+    return False

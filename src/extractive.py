@@ -4,9 +4,15 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from src.hybrid_retriever import normalize_for_index
 
+from src.relevance import matches, search_terms
+
 def summarize(query,hits):
+    keys,_=search_terms(query)
     candidates = [(h.review_id,s.strip()) for h in hits
-                  for s in re.split(r'(?<=[.!?])\s+',h.review_text)[:12] if s.strip()]
+                  for s in re.split(r'(?<=[.!?])\s+',h.review_text) if s.strip()
+                  and matches(query,keys,s)]
+    if not candidates:
+        candidates=[(h.review_id,h.review_text) for h in hits]
     records = [normalize_for_index(text) for _,text in candidates]+[normalize_for_index(query)]
     features = TfidfVectorizer(analyzer='char_wb',ngram_range=(3,5)).fit_transform(records)
     affinity = (features @ features.T).toarray()

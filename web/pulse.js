@@ -2,16 +2,25 @@ const $=id=>document.getElementById(id)
 const node=(tag,text,parent)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
 let mode='store',reviewSet=null,last=null,question='',chosen=new Set(),epoch=0
 const labels={problem:'Who is stuck, and where?',check:'What would you verify?',change:'Proposed change',metric:'How would you measure it?'}
-const resetDraft=()=>{for(const k in labels)$(k).value='';$('ai').textContent='';$('download').disabled=true}
+const resetDraft=()=>{$('accept').value='';$('previewBox').hidden=true;$('preview').textContent='';for(const k in labels)$(k).value='';$('ai').textContent='';$('download').disabled=true}
 function refresh(){
   $('selection').textContent=chosen.size+' selected · '+[...chosen].join(', ')
   $('direct').disabled=$('local').disabled=$('extract').disabled=$('generate').disabled=!chosen.size||!last?.passed
-  $('download').disabled=!chosen.size||!$('problem').value.trim()
+  const fields={...labels,accept:'Acceptance criterion'}
+  const missing=Object.keys(fields).filter(k=>!$(k).value.trim())
+  const ready=chosen.size>0&&!missing.length
+  const invalid=Object.keys(fields).some(k=>[...$(k).value.matchAll(/\[(REV-\d+)\]/g)].some(m=>!chosen.has(m[1])))
+  $('download').disabled=invalid||!chosen.size||!$('problem').value.trim()
+  $('download').textContent=ready?'Download PRD ↓':'Download notes ↓'
+  $('progress').textContent=invalid?'A cited review is outside your selection. Check its ID.':ready?'Your PRD includes the original reviews. Read it before sharing.':'Complete all five fields for a PRD. You can save your notes earlier.'
+  $('previewBox').hidden=!ready||invalid
+  $('preview').textContent=ready&&!invalid?report(true):''
 }
 for(const [key,label] of Object.entries(labels)){
   node('label',label,$('fields')).htmlFor=key
   const box=node('textarea','',$('fields'));box.id=key;box.rows=3;box.oninput=refresh
 }
+$('accept').oninput=refresh
 $('sample').textContent=example
 function reset(newData=false){
   epoch++; $('groq').value=''; if(newData)reviewSet=null
@@ -84,7 +93,7 @@ function render(x){
   }
   $('title').textContent=x.passed?'Matches for “'+question+'”':'No relevant reviews found'
   $('stats').textContent=x.passed?'Showing '+x.hits.length+' of '+x.total+' matching reviews. Check that they describe the same problem.':''
-  $('gate').textContent=x.passed?'':'I couldn’t find support for “'+question+'” in these '+x.rows.length+' reviews. Try another phrase or paste the reviews you saw. This doesn’t rule out the problem.'
+  $('gate').textContent=x.passed?'':'I couldn’t find support for “'+question+'” in these '+x.rows.length+' reviews. Try one word from the complaint or paste the reviews you saw. This doesn’t rule out the problem.'
   $('analysis').style.display=x.passed?'':'none'
   $('analysis').hidden=!x.passed
   for(const k of ['hits','clusters'])$(k).replaceChildren()
@@ -165,9 +174,17 @@ $('save').onclick=()=>{
   const columns=['review_id','rating','review_text','platform','date','app_name']
   save('reviews.csv',[columns.join(','),...reviewSet.map(r=>columns.map(k=>quote(r[k])).join(','))].join('\r\n'),'text/csv')
 }
-$('download').onclick=()=>{
+function report(complete){
   const origin=mode==='demo'?'Fictional example':mode==='store'?$('link').value:'Imported feedback'
-  const report=['# '+question,origin,'Selected '+chosen.size+' of '+reviewSet.length+' imported reviews. This is a sample.',...Object.keys(labels).map(k=>'## '+labels[k]+'\n'+$(k).value),'## Selected evidence',
-    ...reviewSet.filter(r=>chosen.has(r.review_id)).map(r=>'> ['+r.review_id+'] '+r.rating+'★ '+r.review_text.replace(/[<>[\]!*_\x60]/g,'\\$&'))]
-  save('decision.md',report.join('\n\n'),'text/markdown')
+  const sections={problem:'Problem',check:'What to verify first',change:'Proposed change',accept:'Acceptance criterion',metric:'Success measure'}
+  const lines=['# '+(complete?'PRD':'Research notes')+' — '+question,origin,
+    'Selected '+chosen.size+' of '+reviewSet.length+' imported reviews. This sample cannot establish how common the issue is.',
+    ...Object.keys(sections).filter(k=>$(k).value.trim()).map(k=>'## '+sections[k]+'\n\n'+$(k).value.trim()),
+    '## Selected evidence',
+    ...reviewSet.filter(r=>chosen.has(r.review_id)).map(r=>'> ['+r.review_id+'] '+r.rating+'★ '+(r.date||'')+' '+r.review_text.replace(/[<>[\]!*_\x60]/g,'\\$&'))]
+  return lines.join('\n\n')
+}
+$('download').onclick=()=>{
+  const complete=!$('previewBox').hidden
+  save(complete?'prd.md':'decision.md',report(complete),'text/markdown')
 }

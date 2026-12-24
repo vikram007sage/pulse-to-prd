@@ -4,6 +4,15 @@ from pathlib import Path
 
 base=Path(__file__).parent
 items=[
+("07   Why did the search confuse quiet directions with wrong directions?",
+ "I used to ignore the word wrong. Now Pulse checks that the subject and the condition appear close together. A short window can still miss a complaint split across sentences.",
+ "src/relevance.py","for sentence in re.split",7),
+("08   Which sentence ends up in my PRD?",
+ "A review can cover several problems. I check each sentence against the question before ranking it. The summary keeps the original wording and the ID.",
+ "src/extractive.py","candidates = [",5),
+("09   What if three reviews repeat the same thing?",
+ "TextRank gives more weight to sentences similar to others in the selection. After picking a sentence I lower the scores of near duplicates and skip the rest of that review.",
+ "src/extractive.py","scores = .7",9),
 ("01   Why does a Hinglish search find an English complaint?",
  "I expand common phrases such as paisa kat gaya into payment terms. BM25 ranks word matches. TF-IDF compares words and pieces of words. Reciprocal rank fusion combines the two lists. Each match shows its position against word-only search.",
  "src/hybrid_retriever.py","rrf_bm25 = np.where",3),

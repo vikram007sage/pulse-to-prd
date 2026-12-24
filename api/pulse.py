@@ -41,7 +41,8 @@ def import_rows(payload):
     if payload.get("link"):
         rows = store_rows(payload["link"])[:150]
         if not rows:
-            raise ValueError("No recent India reviews were returned. Check the listing or use a CSV export.")
+            store = "Apple" if urlsplit(payload["link"]).hostname == "apps.apple.com" else "Google Play"
+            raise ValueError(f"No reviews could be imported from {store} for this sample. Paste reviews or upload a CSV to continue.")
     elif text:
         lines = text.splitlines()
         header = [c.strip().lower() for c in next(csv.reader([lines[0]]))]

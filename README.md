@@ -8,7 +8,7 @@ I built Pulse to help product teams find problems in app reviews and decide what
 
 1. Paste a Google Play or Apple App Store link. Pulse requests up to 150 reviews from India. The store can return only a handful. It may omit older comments or the ones displayed first on the store page.
 2. To include specific reviews, paste one per line with its star rating or upload a [CSV](web/example.csv). Use up to 450 reviews in English or Romanized Hindi. Pulse removes duplicates and assigns IDs within each import.
-3. Describe the problem or leave the question empty to browse. Select the comments that belong together. **Summarize evidence** picks up to three original sentences. Complete the brief and download it alongside the review CSV.
+3. Describe the problem or leave the question empty to browse. Select the comments that belong together. **Summarize evidence** picks up to three original sentences. Add what to verify, a proposed change, an acceptance criterion and a measure of success. Preview and download the PRD as Markdown. You can also save unfinished notes.
 
 Use public or de-identified text. Pulse processes the reviews on the server without a review database. Drafting is optional. Supported browsers can run a model on the device. You can also send selected excerpts directly to Groq with your own key. The draft goes to Pulse for citation checks. Source summaries work without either option.
 
@@ -17,6 +17,12 @@ Use public or de-identified text. Pulse processes the reviews on the server with
 I searched for “app issues in playback, or glitches.” The first result praised the app. The search gave too much weight to generic words, and my old classifier saw “fee” inside “feed.”
 
 I saved a second sample of 14 reviews. The old search returned two unrelated compliments. The new filter rejected both. A [separate test](tests/test_public.py) adds two complaints about freezing and full-screen video to make sure relevant comments still appear. This test covers a particular failure. Other wording can still confuse the system.
+
+## Trying other apps
+
+I searched 141 Google Maps reviews for “wrong directions”. The first version kept 12 reviews including complaints about the voice. Keeping the condition near the subject narrowed it to two reports of inaccurate directions. That rule has a cost. In 133 Uber reviews it missed a driver cancellation because the reviewer never said “ride”. Try a single word when a longer query comes up empty.
+
+[See how I chose what to keep](https://pulse-aryanrajak.vercel.app/case.html#field). Store samples change. The [offline tests](tests/test_public.py) use short examples so you can repeat the checks without store access.
 
 ## How it works
 

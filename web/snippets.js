@@ -1,5 +1,26 @@
 const snippets=[
   [
+    "07   Why did the search confuse quiet directions with wrong directions?",
+    "I used to ignore the word wrong. Now Pulse checks that the subject and the condition appear close together. A short window can still miss a complaint split across sentences.",
+    "src/relevance.py",
+    83,
+    "for sentence in re.split(r\"[.?!;\\n]\",lower):\n    tokens=sentence.split()\n    for start in range(0,max(1,len(tokens)-15),6):\n        window=\" \".join(tokens[start:start+21])\n        found=concepts(window)\n        if re.search(r\"\\b(?:won.t|can.t|doesn.t|unable to|not working|no longer works)\\b\",window):\n            found.add(\"failed\")"
+  ],
+  [
+    "08   Which sentence ends up in my PRD?",
+    "A review can cover several problems. I check each sentence against the question before ranking it. The summary keeps the original wording and the ID.",
+    "src/extractive.py",
+    11,
+    "candidates = [(h.review_id,s.strip()) for h in hits\n              for s in re.split(r'(?<=[.!?])\\s+',h.review_text) if s.strip()\n              and matches(query,keys,s)]\nif not candidates:\n    candidates=[(h.review_id,h.review_text) for h in hits]"
+  ],
+  [
+    "09   What if three reviews repeat the same thing?",
+    "TextRank gives more weight to sentences similar to others in the selection. After picking a sentence I lower the scores of near duplicates and skip the rest of that review.",
+    "src/extractive.py",
+    25,
+    "scores = .7*relevance+.3*rank/max(rank)\npicked=[]\nfor _ in range(min(len(hits),3)):\n    i=int(np.argmax(scores))\n    if scores[i]<0: break\n    picked.append(candidates[i])\n    scores -= .35*graph[i]\n    for j,(rid,_) in enumerate(candidates):\n        if rid==candidates[i][0]:scores[j]=-1"
+  ],
+  [
     "01   Why does a Hinglish search find an English complaint?",
     "I expand common phrases such as paisa kat gaya into payment terms. BM25 ranks word matches. TF-IDF compares words and pieces of words. Reciprocal rank fusion combines the two lists. Each match shows its position against word-only search.",
     "src/hybrid_retriever.py",
@@ -31,14 +52,14 @@ const snippets=[
     "05   What happens when nothing matches?",
     "When every candidate fails the topic check, Pulse leaves the brief empty. Try searching for lunar rover telemetry in the example.",
     "api/pulse.py",
-    158,
+    159,
     "relevant = [h for h in candidates if matches(q,keys,h.review_text)]\nhits = relevant[:8]\npassed = bool(hits)"
   ],
   [
     "06   What if a review tells the AI to ignore its instructions?",
     "The sixth example contains a fake instruction. The filter sets it aside before indexing. Rules catch known patterns and can miss new wording.",
     "api/pulse.py",
-    135,
+    136,
     "blocked = [r[\"review_id\"] for r in rows if screen(r[\"review_text\"])[0]]\nclean = [r for r in rows if r[\"review_id\"] not in blocked]\nif not clean:\n    raise ValueError(\"All reviews matched spam or instruction patterns. Nothing was sent to AI.\")"
   ]
 ];

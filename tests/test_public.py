@@ -74,3 +74,24 @@ class TestPublicWorkflow(unittest.TestCase):
                    "5 Very good app for entertainment")
         x=analyze(dict(query="app issues in playback, or glitches",text=reviews))
         self.assertEqual({h["review_id"] for h in x["hits"]},{"REV-001","REV-002"})
+
+    def test_conditions_across_products(self):
+        from src.relevance import matches, search_terms
+        for query,keep,drop in [
+            ("wrong directions","Directions are way off","Voice directions are quiet"),
+            ("inaccurate prices","Price is incorrect","Prices are high"),
+            ("too many ads","An ad every five minutes","Where is the ad settings menu?"),
+            ("running out of energy","Energy drains fast","Love the new energy system"),
+            ("cancel subscription","Hard to cancel my subscription","Cancel my booking"),
+            ("downloads not working","I can't download this","Downloads work perfectly"),
+            ("drivers cancelling rides","A driver cancels rides","You cancel a ride"),
+        ]:
+            with self.subTest(query=query):
+                keys,_=search_terms(query)
+                self.assertTrue(matches(query,keys,keep))
+                self.assertFalse(matches(query,keys,drop))
+
+    def test_extract_preserves_context(self):
+        x=analyze(dict(text="1 The directions are fantastic. The prices are wrong.",
+                       query="wrong prices",generate="extract",selected=["REV-001"]))
+        self.assertEqual(x["summary"],"[REV-001] The prices are wrong.")

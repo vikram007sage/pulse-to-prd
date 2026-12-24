@@ -14,3 +14,5 @@ aside p{font-size:14px;margin:5px 0}
 #groq{min-width:0}#results{padding:20px 0}
 footer{margin-top:44px}
 @media(max-width:720px){nav a{white-space:nowrap}.brand{font-size:15px}.intro h1{font-size:35px}.steps{gap:10px}}
+
+#preview{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px;line-height:1.55}#previewBox{margin-top:18px}

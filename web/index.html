@@ -5,12 +5,12 @@
 <header><nav><a class="brand" href="./"><svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="9" fill="#3853e9"/><path d="M4 16h5l3-9 5 16 3-9h6" fill="none" stroke="white" stroke-width="2.3"/></svg>PulseToPRD</a><a href="case.html">Case study</a><a href="https://github.com/vikram007sage/pulse-to-prd">GitHub ↗</a></nav></header>
 <main>
 <div class="intro"><div><h1>Search app reviews</h1>
-<p>Find reviews about a problem, choose the ones that explain it and write a short plan for what to fix.</p></div>
+<p>Find reviews about a problem, choose the ones that explain it and turn them into a short product requirements document (PRD).</p></div>
 <aside><b>First time here?</b><p>Try the sample below or <a href="case.html#examples">see the examples I tried</a>. You can use search, summaries and downloads without an AI key.</p></aside></div>
 <form id="searchForm" class="panel">
 <div class="steps"><b>1 &nbsp; Choose reviews</b><div class="switch"><button type="button" data-tab="store" aria-pressed="true">App link</button><button type="button" data-tab="own">CSV or text</button><button type="button" data-tab="demo">Try an example</button></div></div>
 <div id="store"><label for="link">Google Play or Apple App Store listing</label><input type="url" id="link" placeholder="https://play.google.com/store/apps/details?id=…">
-<p class="hint">A link brings in a small sample from India, up to 150 reviews. You may get only a handful. The reviews you see first in the store may be missing. Paste those reviews or upload a CSV to include them.</p></div>
+<p class="hint">Pulse requests up to 150 public reviews from the India store. Sometimes only a few come back, or none at all. The reviews you see first in the store may be missing. Paste those reviews or upload a CSV to include them.</p></div>
 <div id="own" hidden><label for="paste">Paste one rated review per line or load a CSV</label>
 <textarea id="paste" rows="4" placeholder="1 The app freezes when I open it.&#10;2 Videos no longer fill the screen."></textarea>
 <input type="file" id="file" accept=".csv,.txt"><p class="hint">Up to 450 reviews in English or Romanized Hindi. Use a rating from 1–5 and review_text. <a href="example.csv" download>Get sample CSV ↓</a></p></div>
@@ -36,7 +36,12 @@
 <input type="password" id="groq" autocomplete="off" aria-label="Your Groq API key" placeholder="Groq API key"><button id="direct" type="button">Draft using Groq</button></details>
 <p class="hint" id="provider">Sends your question and up to 900 characters per selected review to Vercel AI Gateway and Google Gemini. Remove personal information first.</p>
 </details><p id="ai" role="status"></p>
-<div id="fields"></div><button id="download">Download brief ↓</button></section></div>
+<div id="fields"></div>
+<label for="accept">How will you know the change works?</label>
+<textarea id="accept" rows="3" placeholder="When someone … the app should …"></textarea>
+<p id="progress" class="hint" aria-live="polite"></p>
+<button id="download">Download notes ↓</button>
+<details id="previewBox" hidden><summary>Preview the PRD</summary><pre id="preview"></pre></details></section></div>
 <details><summary>Inspect the full import</summary><div id="raw"></div></details></div>
 <p class="hint"><a href="case.html#examples">See the examples I tried →</a> &nbsp; · &nbsp; <a href="case.html#engine">How I built Pulse →</a></p>
 <footer>Aryan Rajak · IIT Kharagpur <a href="https://aryan-rajak-product.vercel.app/">All projects ↗</a></footer>
