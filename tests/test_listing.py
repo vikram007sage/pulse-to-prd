@@ -13,3 +13,13 @@ class TestListing(unittest.TestCase):
             with self.assertRaises(ValueError):
                 store_rows(url)
         self.assertEqual(fetch.call_count,1)
+
+    def test_paraphrases_and_controls(self):
+        from api.pulse import analyze
+        for query,positive,negative in [
+            ("verification code not received","I did not get my one-time code.","The verification code arrived immediately."),
+            ("OTP not received","OTP never arrived.","OTP received instantly."),
+            ("video playback glitches","The picture keeps stuttering when a clip plays.","Video looks good.")
+        ]:
+            result=analyze({"query":query,"text":f"1 {positive}\n5 {negative}"})
+            self.assertEqual([h["review_text"] for h in result["hits"]],[positive])

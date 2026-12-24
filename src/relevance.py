@@ -5,8 +5,8 @@ from src.hybrid_retriever import HINGLISH_BRIDGES
 
 # Small, auditable vocabulary. Expand for retrieval, require a real mention for display.
 GROUPS = {
-    "playback": "video videos playback reels reel autoplay buffering buffers fullscreen",
-    "glitch": "glitches glitchy freezes freeze froze frozen freezing crashing crash crashed crashes hangs hanging stuck bugs bug stutters laggy lag reset resets restarting restarts",
+    "playback": "video videos clip clips playback reels reel autoplay buffering buffers fullscreen",
+    "glitch": "glitches glitchy freezes freeze froze frozen freezing crashing crash crashed crashes hangs hanging stuck bugs bug stutter stuttering stuttered stutters laggy lag reset resets restarting restarts",
     "login": "logins signin otp verification",
     "payment": "payments debit debited deducted paid transaction transactions upi",
     "refund": "refunds refunded reimbursement",
@@ -30,6 +30,10 @@ def words(text):
     text=re.sub(r"\bway off\b","wrong",text)
     text=re.sub(r"\b(too (many|much|often)|so many|a lot of|lots of|every(?: (?:few|\d+))?)\b","excess",text)
     text=re.sub(r"\brun(?:ning|s)? out of\b","depleted",text)
+    # Preserve negation before removing common words. "received" alone is positive.
+    text=re.sub(r"\b(?:not|never|haven't|hasn't|didn't|did not|haven’t|hasn’t|didn’t)\s+(?:been\s+)?(?:receiv(?:e|ed|ing)|arriv(?:e|ed|ing)|deliver(?:ed)?|come|came|sent|send|get|got)\b","undelivered",text)
+    text=re.sub(r"\bno\s+(?=(?:otp|verification code|confirmation code|passcode)\b)","undelivered ",text)
+    text=re.sub(r"\b(?:verification code|confirmation code|one[- ]time (?:password|code)|passcode)\b","otp",text)
     return set(re.findall(r"[a-z0-9]{2,}",text))-IGNORE
 
 def concepts(text):
@@ -44,6 +48,10 @@ def search_terms(question):
     if bridges:
         keys.update(concepts(" ".join(bridges)))
     terms=set(keys)
+    # The index sees raw review text, so include spelling variants before
+    # filtering the candidate windows using normalized concepts.
+    if "login" in keys:
+        terms.update(("code","passcode","password"))
     for key in keys:
         terms.update(GROUPS.get(key,"").split())
     if re.search(r"\bnot working\b",question,re.I):

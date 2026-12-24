@@ -50,3 +50,7 @@ For Vercel, copy the contents of web/ to the deployment root alongside api/pulse
 ## Release checks
 
 Run `python -m unittest discover -s tests` from this directory. Use full HTTPS store links. Imports are samples. Check cited reviews before relying on a brief. Include `vercel.json` at the deployment root for the browser headers.
+
+### Synthetic review checks
+
+Run `python evals/pulse-scenarios.py`. The first 12 authored scenarios missed a missing OTP and a stuttering clip. After revising the vocabulary and preserving negation, the expanded 16-case set returned only the expected evidence, including abstentions. These cases guided the fix and cannot estimate accuracy on new reviews. They do not test store coverage or AI generation. See [individual cases](evals/pulse-scenarios.json).

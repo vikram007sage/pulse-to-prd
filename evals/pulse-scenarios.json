@@ -1,0 +1,155 @@
+{
+  "label": "Synthetic, developer-authored contrast tests. No real user data.",
+  "cases": [
+    {
+      "domain": "playback",
+      "query": "videos freeze",
+      "expected": "Videos freeze when I switch to full screen.",
+      "returned": [
+        "Videos freeze when I switch to full screen."
+      ],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "banking",
+      "query": "refund missing",
+      "expected": "My refund is missing after ten days.",
+      "returned": [
+        "My refund is missing after ten days."
+      ],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "maps",
+      "query": "wrong directions",
+      "expected": "The app shows wrong directions to the station.",
+      "returned": [
+        "The app shows wrong directions to the station."
+      ],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "reading",
+      "query": "bookmarks disappear",
+      "expected": "My bookmarks disappear after I reopen a book.",
+      "returned": [
+        "My bookmarks disappear after I reopen a book."
+      ],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "fitness",
+      "query": "GPS tracking stops",
+      "expected": "GPS tracking stops halfway through my run.",
+      "returned": [
+        "GPS tracking stops halfway through my run."
+      ],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "music",
+      "query": "offline downloads fail",
+      "expected": "Offline downloads fail even with enough storage.",
+      "returned": [
+        "Offline downloads fail even with enough storage."
+      ],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "auth",
+      "query": "OTP not received",
+      "expected": "OTP never arrived so I could not sign in.",
+      "returned": [
+        "OTP never arrived so I could not sign in."
+      ],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "grocery",
+      "query": "late delivery",
+      "expected": "Delivery was three hours late.",
+      "returned": [
+        "Delivery was three hours late."
+      ],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "paraphrase",
+      "query": "video playback glitches",
+      "expected": "The picture keeps stuttering when a clip plays.",
+      "returned": [
+        "The picture keeps stuttering when a clip plays."
+      ],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "missing",
+      "query": "cancel subscription",
+      "expected": null,
+      "returned": [],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "missing",
+      "query": "battery drain",
+      "expected": null,
+      "returned": [],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "auth",
+      "query": "verification code not received",
+      "expected": "I did not get my one-time code.",
+      "returned": [
+        "I did not get my one-time code."
+      ],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "media",
+      "query": "clips stutter",
+      "expected": "Reels stuttered after the update.",
+      "returned": [
+        "Reels stuttered after the update."
+      ],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "missing",
+      "query": "OTP not received",
+      "expected": null,
+      "returned": [],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "missing",
+      "query": "video glitches",
+      "expected": null,
+      "returned": [],
+      "top_correct": true,
+      "exact_set": true
+    },
+    {
+      "domain": "missing",
+      "query": "app crashes",
+      "expected": null,
+      "returned": [],
+      "top_correct": true,
+      "exact_set": true
+    }
+  ]
+}
