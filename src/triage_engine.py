@@ -32,6 +32,7 @@ FUNNEL_WEIGHTS: Dict[str, float] = {
     "Fulfillment/SLA": 1.35,
     "Onboarding/Auth": 1.20,
     "Search & Discovery": 1.10,
+    "Other": 1.0,
 }
 
 # Published Groq reference list prices (USD per 1M tokens) for equivalent production cost estimation
@@ -72,7 +73,7 @@ POSITIVE_SURFACE_WORDS = {"great", "awesome", "superfast", "amazing", "best", "l
 CHURN_INTENT_CUES = [
     "uninstall", "uninstalled", "deleting", "deleted app", "switching to", "moved to",
     "never ordering", "never using", "cancelled gold", "cancelled one", "goodbye", "last order",
-    "band kar", "hata diya", "worst app ever",
+    "hata diya", "leaving this app",
 ]
 
 
@@ -110,7 +111,7 @@ def classify_funnel_stage_deterministic(text: str) -> str:
 
     best_stage = max(scores.items(), key=lambda kv: (kv[1], FUNNEL_WEIGHTS[kv[0]]))[0]
     if scores[best_stage] == 0:
-        return "Search & Discovery"
+        return "Other"
     return best_stage
 
 
@@ -125,7 +126,7 @@ def detect_sarcasm_and_churn(text: str, rating: int) -> Tuple[bool, bool]:
         ):
             is_sarcastic = True
 
-    has_churn = any(cue in lower for cue in CHURN_INTENT_CUES) or rating == 1
+    has_churn = any(cue in lower for cue in CHURN_INTENT_CUES)
     return is_sarcastic, has_churn
 
 
@@ -228,9 +229,8 @@ class CitationVerifier:
         strip_ungrounded: bool = True,
     ) -> VerificationReport:
         chunk_map: Dict[str, RetrievedChunk] = {c.review_id: c for c in retrieved_chunks}
-        all_corpus_text = " ".join(c.review_text.lower() for c in retrieved_chunks)
 
-        if ABSTENTION_PHRASE.lower() in response_text.lower():
+        if response_text.strip().lower() == ABSTENTION_PHRASE.lower():
             return VerificationReport(
                 cited_ids=[],
                 verified_ids=[],
@@ -278,19 +278,14 @@ class CitationVerifier:
                 if any(cls._quote_matches_chunk(q_str, ct) for ct in candidate_texts):
                     quote_checks_passed += 1
                 else:
-                    # Also allow match against any retrieved chunk if citation was at end of paragraph
-                    if any(cls._quote_matches_chunk(q_str, c.review_text) for c in retrieved_chunks):
-                        quote_checks_passed += 1
-                    else:
-                        fabricated_quotes.append(q_str)
-                        line_bad = True
+                    fabricated_quotes.append(q_str)
+                    line_bad = True
 
             # Check ungrounded population-wide percentages
             for pm in cls.GLOBAL_PCT_PATTERN.finditer(line):
                 pct_num = pm.group(1)
-                if f"{pct_num}%" not in all_corpus_text:
-                    ungrounded_pct_flags.append(pm.group(0))
-                    line_bad = True
+                ungrounded_pct_flags.append(pm.group(0))
+                line_bad = True
 
             if line_bad and strip_ungrounded:
                 stripped_lines.append(line.strip())

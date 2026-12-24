@@ -1,30 +1,51 @@
 # PulseToPRD
 
-[Search the inbox](https://pulse-aryanrajak.vercel.app/) · [Inspect the retrieval checks](evals/offline.json)
+[Open the app](https://pulse-aryanrajak.vercel.app/) · [See the code behind a match](https://pulse-aryanrajak.vercel.app/#engine)
 
-A PhonePe reviewer retried a pending payment and reported being charged twice. Should the product team change the retry button? One account is a reason to investigate. It cannot tell us how often the failure occurs.
+A customer writes “paisa kat gaya.” Another writes “money was deducted.” If I search for the exact words in the first message, I miss the second. And if I ask an AI to summarize everything at once, I have to go back and check where its claims came from.
 
-Aryan Rajak built a review search engine, a triage workbench and a brief exporter. The product decision stays with the PM. The Python pipeline combines BM25 and text similarity, checks for weak matches and can optionally send selected review context to Groq. Search works without a key.
+I built Pulse so I could start with a question, read the strongest matches side by side and take a short, sourced decision into a product discussion. — Aryan Rajak
 
-## Try it in a minute
+## Try the failure that led to the project
 
-1. Find REV-032 and include it in a brief. Search for processing and filter to PhonePe.
-2. Check whether another record actually supports the same claim. Keyword matches alone do not establish duplication.
-3. Choose Investigate. Propose checking payment status before a retry. Track duplicate successful transfers per pending transfer and monitor legitimate retry completion. Export Markdown to see the evidence IDs.
+Choose **Try an example** and press **Find reviews**. The six fictional inputs include two payment problems, one sarcastic delivery review and a fake instruction. The Hinglish query finds both payment reports. The word-only baseline finds neither. Open **Why this match?** for the ranks.
 
-## What was tested
+Select both payment reports, then **Summarize evidence**. One customer says the bank deducted money. Another says support cannot find the order. Before proposing a refund button, I would check whether both systems agree on the transaction state. I would track duplicate debits per pending transaction alongside completed retries. Those are proposed checks, not measured improvements.
 
-On the original 450-review snapshot, hybrid search returned 18 of 18 target IDs in the first five results. Word search found 17. The difference was REV-053. Six unrelated probes and six instruction screening cases passed. These hand-written examples are regression tests. They do not measure churn prevention or generated brief accuracy.
+Try **Late delivery** to see the sarcasm flag. Try **lunar rover telemetry** to see Pulse decline a question.
 
-## Run locally
+## Use your app
 
-Open web/index.html for the public edition. The public index includes ratings, dates and dictionary matches. Only 18 accounts have individual paraphrases. Original review text stays out of this repository.
+- Paste an Apple App Store or Google Play listing. The importer requests recent public reviews from the India storefront. It can return fewer than 50 or none. Store feeds and response formats can change.
+- Or paste one review per line starting with its rating. A [CSV like this one](web/example.csv) works for any app or region. Use up to 450 reviews in English or Romanized Hindi. Exact duplicate text is collapsed.
+- Search and export a CSV, or choose supporting records and download a Markdown decision brief. IDs belong to this import. Keep the CSV alongside the brief.
+
+Use public or de-identified feedback. The Python endpoint processes text in memory. Pulse has no review database. A local browser model, when available, can propose a change. The browser sends the draft back for checks. Optional Groq generation sends the question and selected excerpts directly to Groq using your own key. The key stays out of Pulse's API. Hosted generation requires a configured provider.
+
+## What the code actually checks
+
+| Question | Implementation | Limitation |
+|---|---|---|
+| Can it find different wording? | [Hinglish expansion, BM25, word and character TF-IDF, reciprocal rank fusion](src/hybrid_retriever.py) | A small phrase dictionary misses unfamiliar expressions. |
+| Is “superfast” praise? | [Sarcasm and leaving cues](src/triage_engine.py) combine rating and phrase rules. | One star alone says nothing about whether someone left. |
+| What should I inspect first? | Count × max(0.5, 5 − mean stars) × stage weight. Three one-star payment reports score 19.2. | These are assumptions applied to the selected search results. |
+| Can a model make up REV-999? | [CitationVerifier](src/triage_engine.py) checks IDs, long quotes and common population claims. | A valid citation can still be misinterpreted. |
+| Can I ask about an unrelated feature? | The [evidence check](src/hybrid_retriever.py) runs before generation. | Overlapping words can still mislead it. |
+| Can a review give the AI orders? | [Screening](api/pulse.py) removes known spam and instruction patterns before indexing. | Rules cannot catch every attempt. |
+
+[TextRank](src/extractive.py) ranks sentences by similarity to the question and to other sentences, penalizing repetition. It returns the source wording with IDs. Generative drafting is a separate step. Review every proposal before acting.
+
+## Reproduce the checks
 
 ~~~sh
 python -m pip install -r requirements.txt
-python -m unittest discover -s tests
-python data/fetch_real_reviews.py
-python -m streamlit run app.py
+python -m unittest discover -s tests -v
+python build_web.py
+python serve.py
 ~~~
 
-The fetcher requests a fresh sample from Indian app stores. Results and review IDs change. The historical probes in evals/offline.py require the original snapshot. Re-label the queries before running on a new sample. The live generation benchmark has no published results.
+Open http://127.0.0.1:8765. The [14 tests](tests) use fixtures and need no key. The [historical evaluation](evals/offline.json) used 18 questions written for the original 450 reviews. Hybrid search found 18 target IDs in the first five, word search 17. These are development checks on that snapshot. A fresh import will assign different IDs.
+
+For the separate Streamlit workbench, run `python data/fetch_real_reviews.py` then `python -m streamlit run app.py`. The optional Groq workflow there needs a local key. Keep secrets out of Git.
+
+For Vercel, copy the contents of web/ to the deployment root alongside api/pulse.py, src/, data/__init__.py and data/fetch_real_reviews.py. Use Python 3.12 and server-requirements.txt as requirements.txt. Only enable hosted generation after configuring provider access and usage controls. Set GROQ_API_KEY server-side or PULSE_GATEWAY_ENABLED=1 with Vercel OIDC and eligible credits.

@@ -105,7 +105,8 @@ class TestPulseToPRDOffline(unittest.TestCase):
         txt = self.df.loc[0, "review_text"]
         is_sarcastic, has_churn = detect_sarcasm_and_churn(txt, rating=1)
         self.assertTrue(is_sarcastic, "1-star 'Wah kya superfast 55 min 10-minute delivery' must trigger sarcasm")
-        self.assertTrue(has_churn)
+        self.assertFalse(has_churn)
+        self.assertTrue(detect_sarcasm_and_churn("Uninstalled!", 2)[1])
 
     def test_funnel_classification_and_priority_math(self) -> None:
         stage_upi = classify_funnel_stage_deterministic(self.df.loc[1, "review_text"])

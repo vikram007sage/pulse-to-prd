@@ -1,0 +1,32 @@
+"""Extract the running code for the project page. Source links follow line changes."""
+import json
+from pathlib import Path
+
+base=Path(__file__).parent
+items=[
+("01   Why does a Hinglish search find an English complaint?",
+ "I expand common phrases such as paisa kat gaya into payment terms. BM25 ranks word matches. TF-IDF compares words and pieces of words. Reciprocal rank fusion combines the two lists. Each match shows its position against word-only search.",
+ "src/hybrid_retriever.py","rrf_bm25 = np.where",3),
+("02   Can “superfast” mean the opposite?",
+ "A one-star review saying wah kya superfast after a 55-minute wait gets a sarcasm flag. A separate check looks for language about leaving. Neither flag establishes that the person stopped using the app.",
+ "src/triage_engine.py","is_sarcastic = any",10),
+("03   Which complaint should I read first?",
+ "Three payment reports averaging one star score 3 × 4 × 1.6 = 19.2. The payment weight is a judgment call. Volume counts matches, not unique customers.",
+ "src/triage_engine.py","rating_drop_severity = max",3),
+("04   What if the model cites a review that doesn’t exist?",
+ "The verifier checks review IDs and quoted text against the retrieved records. It flags broad percentage claims. A valid ID alone cannot prove the model’s interpretation.",
+ "src/triage_engine.py","line_rids = cls.REV_ID_PATTERN",3),
+("05   What happens when nothing matches?",
+ "Try lunar rover telemetry on the delivery example. A weak match stops the workflow before a model sees the question.",
+ "src/hybrid_retriever.py","strong_chunks = [",3),
+("06   What if a review tells the AI to ignore its instructions?",
+ "The sixth example contains a fake instruction. The filter sets it aside before indexing. Rules catch known patterns and can miss new wording.",
+ "api/pulse.py",'blocked = [r["review_id"]',4)]
+snippets=[]
+for title,desc,file,start,length in items:
+    lines=(base/file).read_text('utf8').splitlines()
+    i=next(i for i,line in enumerate(lines) if start in line)
+    import textwrap
+    snippets.append([title,desc,file,i+1,textwrap.dedent('\n'.join(lines[i:i+length]))])
+web=base/'web'
+(web/'snippets.js').write_text('const snippets='+json.dumps(snippets,indent=2)+';\nconst example='+json.dumps((web/'example.csv').read_text('utf8'))+';\n',encoding='utf8')
