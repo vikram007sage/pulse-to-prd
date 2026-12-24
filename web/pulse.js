@@ -65,10 +65,25 @@ function render(x){
     $('local').textContent=status==='available'?'Draft on this device':'Download browser model & draft'
   }).catch(()=>{})
   $('results').hidden=false;chosen.clear()
+  $('topicsLabel').textContent=x.topics.length?'Words in '+(x.low?x.low+' reviews rated 1–3 stars':'the imported reviews')+' · choose a word to search':'Try a specific question above.'
+  $('topics').replaceChildren()
+  for(const [word,count] of x.topics){
+    const b=node('button',word+' · '+count,$('topics'))
+    b.onclick=()=>{$('query').value=word;$('searchForm').requestSubmit()}
+  }
+  $('analysis').hidden=!!x.browse
+  $('analysis').style.display=x.browse?'none':''
+  $('raw').replaceChildren()
+  for(const r of x.rows)node('p',r.review_id+' · '+r.rating+'★ '+(x.blocked.includes(r.review_id)?'[screened out] ':'')+r.review_text,$('raw'))
+  if(x.browse){
+    $('title').textContent='Explore your reviews'
+    $('stats').textContent=x.rows.length+' unique reviews · '+x.blocked.length+' screened out. Counts show how many reviews mention each word.'
+    $('clusters').replaceChildren();$('gate').textContent='';$('results').scrollIntoView();return
+  }
   $('title').textContent=x.passed?'Evidence for “'+question+'”':'Too little evidence'
   $('stats').textContent=x.rows.length+' unique reviews · '+x.blocked.length+' screened out · '+x.hits.length+' matches in the top eight · '+x.baseline.length+' word-only results'+(mode==='demo'?' · Fictional example':'')
   $('gate').textContent=x.passed?'':'No draft will be generated. '+x.reason+' Try a phrase from the imported reviews.'
-  for(const k of ['hits','clusters','raw'])$(k).replaceChildren()
+  for(const k of ['hits','clusters'])$(k).replaceChildren()
   for(const c of x.clusters){
     const card=node('div','',$('clusters'))
     node('b',c.funnel_stage+' · '+c.pm_priority_score,card)
@@ -93,7 +108,6 @@ function render(x){
     node('summary','Why this match?  Hybrid #'+(i+1)+' · Word only '+(h.baseline?'#'+h.baseline:'outside top 8'),d)
     node('p','BM25 rank '+(h.bm25_score?h.bm25_rank:'—')+' · character + word TF-IDF rank '+(h.vector_score?h.vector_rank:'—')+' · fused score '+h.rrf_score+'. Rankings compare these reviews only. '+h.platform+' '+h.date,d)
   })
-  for(const r of x.rows)node('p',r.review_id+' · '+r.rating+'★ '+(x.blocked.includes(r.review_id)?'[screened out] ':'')+r.review_text,$('raw'))
   refresh();$('results').scrollIntoView()
 }
 $('direct').onclick=()=>compose('groq')

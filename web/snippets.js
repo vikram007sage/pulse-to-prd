@@ -38,7 +38,7 @@ const snippets=[
     "06   What if a review tells the AI to ignore its instructions?",
     "The sixth example contains a fake instruction. The filter sets it aside before indexing. Rules catch known patterns and can miss new wording.",
     "api/pulse.py",
-    123,
+    132,
     "blocked = [r[\"review_id\"] for r in rows if screen(r[\"review_text\"])[0]]\nclean = [r for r in rows if r[\"review_id\"] not in blocked]\nif not clean:\n    raise ValueError(\"All reviews matched spam or instruction patterns. Nothing was sent to AI.\")"
   ]
 ];

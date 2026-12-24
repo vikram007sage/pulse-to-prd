@@ -18,7 +18,7 @@ Try **Late delivery** to see the sarcasm flag. Try **lunar rover telemetry** to 
 
 - Paste an Apple App Store or Google Play listing. The importer requests recent public reviews from the India storefront. It can return fewer than 50 or none. Store feeds and response formats can change.
 - Or paste one review per line starting with its rating. A [CSV like this one](web/example.csv) works for any app or region. Use up to 450 reviews in English or Romanized Hindi. Exact duplicate text is collapsed.
-- Search and export a CSV, or choose supporting records and download a Markdown decision brief. IDs belong to this import. Keep the CSV alongside the brief.
+- Leave the question blank to see words in lower-rated reviews. Click one to search. Export a CSV, or choose supporting records and download a Markdown decision brief. IDs belong to this import. Keep the CSV alongside the brief.
 
 Use public or de-identified feedback. The Python endpoint processes text in memory. Pulse has no review database. A local browser model, when available, can propose a change. The browser sends the draft back for checks. Optional Groq generation sends the question and selected excerpts directly to Groq using your own key. The key stays out of Pulse's API. Hosted generation requires a configured provider.
 
@@ -44,7 +44,7 @@ python build_web.py
 python serve.py
 ~~~
 
-Open http://127.0.0.1:8765. The [14 tests](tests) use fixtures and need no key. The [historical evaluation](evals/offline.json) used 18 questions written for the original 450 reviews. Hybrid search found 18 target IDs in the first five, word search 17. These are development checks on that snapshot. A fresh import will assign different IDs.
+Open http://127.0.0.1:8765. The [15 tests](tests) use fixtures and need no key. The [historical evaluation](evals/offline.json) used 18 questions written for the original 450 reviews. Hybrid search found 18 target IDs in the first five, word search 17. These are development checks on that snapshot. A fresh import will assign different IDs.
 
 For the separate Streamlit workbench, run `python data/fetch_real_reviews.py` then `python -m streamlit run app.py`. The optional Groq workflow there needs a local key. Keep secrets out of Git.
 

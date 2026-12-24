@@ -15,16 +15,16 @@
 <textarea id="paste" rows="4" placeholder="1 Payment failed but my bank charged me.&#10;2 Still no refund after three days."></textarea>
 <input type="file" id="file" accept=".csv,.txt"><p class="hint">Up to 450 reviews in English or Romanized Hindi. Use a rating from 1–5 and review_text. <a href="example.csv" download>Get sample CSV ↓</a></p></div>
 <div id="demo" hidden><p>Six fictional reviews for a delivery app. Can Pulse find an English complaint when you ask in Hinglish?</p><details><summary>Read the six inputs</summary><pre id="sample"></pre></details></div>
-<label for="query">2 &nbsp; What do you want to investigate?</label>
-<div class="ask"><input id="query" maxlength="240" required placeholder="e.g. Why are payments failing?"><button class="primary" id="go">Find reviews →</button></div>
+<label for="query">2 &nbsp; What do you want to investigate? (optional)</label>
+<div class="ask"><input id="query" maxlength="240" placeholder="Leave blank to discover common words"><button class="primary" id="go">Find reviews →</button></div>
 <div class="chips"><button type="button">Payment failed</button><button type="button">Late delivery</button><button type="button">Login OTP</button><button type="button">Subscription</button></div>
 <p class="hint">Search runs on the server. Use public or de-identified reviews. Pulse does not save your input. AI runs only when you request a draft.</p>
 </form>
 <p id="notice" role="status"></p>
 <div id="results" hidden>
 <div class="steps"><h2 id="title">Evidence</h2><button id="save">Export reviews ↓</button></div>
-<p id="stats"></p><p id="gate"></p>
-<div id="clusters"></div><div class="split"><div><h2>Check the matches</h2><p class="hint">Select the reviews that belong together. Expand a card to compare the search methods.</p><div id="hits"></div></div>
+<p id="topicsLabel"></p><div class="chips" id="topics"></div><p id="stats"></p><p id="gate"></p>
+<div id="clusters"></div><div class="split" id="analysis"><div><h2>Check the matches</h2><p class="hint">Select the reviews that belong together. Expand a card to compare the search methods.</p><div id="hits"></div></div>
 <section class="panel"><small>PRODUCT DECISION</small><h2>What should we try?</h2><p id="selection"></p><button id="extract" class="primary">Summarize evidence</button>
 <p class="hint">TextRank selects original sentences. Edit them below or ask a model to suggest a fix.</p>
 <button id="local" hidden>Draft on this device</button> <button id="generate" hidden>Draft with AI</button>

@@ -124,7 +124,7 @@ def verify_draft(raw,hits,model):
 
 def analyze(payload, token=None):
     q = payload.get("query","").strip()
-    if not 1 <= len(q) <= 240:
+    if len(q) > 240:
         raise ValueError("Ask a question in 1–240 characters.")
     if screen(q)[0]:
         raise ValueError("The query matched an instruction or spam pattern. Ask about a product issue instead.")
@@ -137,6 +137,18 @@ def analyze(payload, token=None):
         index = HybridRetriever(pd.DataFrame(clean))
     except ValueError:
         raise ValueError("Add more text in English or Romanized Hindi so the index has words to match.") from None
+    # Let a first-time visitor inspect the vocabulary before choosing a question.
+    from collections import Counter
+    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+    stop = ENGLISH_STOP_WORDS | {"app","apps","good","bad","worst","best","very","really","just","using","used","use","like","please","great","nice","don","doesn","didn","sir","want"}
+    counts = Counter()
+    low = [r for r in clean if r["rating"] <= 3]
+    for r in low or clean:
+        words = sorted(set(re.findall(r"[a-z]{3,}",r["review_text"].lower()))-stop)
+        counts.update(words)
+    topics = counts.most_common(8)
+    if not q:
+        return dict(rows=rows,blocked=blocked,topics=topics,low=len(low),browse=True)
     hits = index.retrieve_hybrid(q, top_k=8)
     baseline = index.retrieve_vector_only(q, top_k=8)
     ranks = {h.review_id:i+1 for i,h in enumerate(baseline)}
@@ -148,7 +160,7 @@ def analyze(payload, token=None):
         evidence.append(dict(**h.to_dict(),sarcasm=sarcasm,leaving=leaving,
                              stage=classify_funnel_stage_deterministic(h.review_text),
                              baseline=ranks.get(h.review_id)))
-    result = dict(rows=rows,blocked=blocked,hits=evidence,passed=passed,reason=reason,
+    result = dict(rows=rows,blocked=blocked,topics=topics,low=len(low),hits=evidence,passed=passed,reason=reason,
                   baseline=list(ranks),clusters=[c.to_dict() for c in PulseTriageEngine.build_deterministic_clusters(hits)] if passed else [])
     result["hosted"]=bool(os.getenv("GROQ_API_KEY") or os.getenv("PULSE_GATEWAY_ENABLED")=="1")
     result["provider"]="Groq" if os.environ.get("GROQ_API_KEY") else "Google Gemini via Vercel"
