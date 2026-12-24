@@ -25,6 +25,8 @@ screen = PromptInjectionGuard.check_text_heuristic
 
 def store_rows(link):
     url = urlsplit(link)
+    if url.scheme != "https" or url.username is not None or url.password is not None or url.port not in (443,None):
+        raise ValueError("Use the full HTTPS app listing address.")
     if url.hostname == "apps.apple.com":
         match = re.search(r"/id(\d{5,12})(?:/|$)", url.path)
         if match:
@@ -193,6 +195,11 @@ class handler(BaseHTTPRequestHandler):
             if not 0<n<=750000 or self.headers.get_content_type()!="application/json":
                 raise ValueError("Send a JSON request under 750 KB.")
             data=json.loads(self.rfile.read(n))
+            if not isinstance(data,dict) or not all(isinstance(data.get(k,""),str) for k in ("query","text","link")):
+                raise ValueError("Use a review form with text fields.")
+            selected=data.get("selected",[])
+            if not isinstance(selected,list) or len(selected)>8 or not all(isinstance(item,str) for item in selected):
+                raise ValueError("Choose up to eight reviews from the results.")
             result=analyze(data,self.headers.get("x-vercel-oidc-token") or os.getenv("VERCEL_OIDC_TOKEN"))
         except ValueError as e:
             status,result=400,{"error":str(e)[:180]}
@@ -202,6 +209,7 @@ class handler(BaseHTTPRequestHandler):
             status,result=500,{"error":"Could not process the reviews. Try a smaller file or another query."}
         self.send_response(status)
         self.send_header("Content-Type","application/json")
+        self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Cache-Control","no-store")
         self.end_headers()
         self.wfile.write(json.dumps(result).encode())

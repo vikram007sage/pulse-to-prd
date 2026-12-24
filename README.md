@@ -45,3 +45,8 @@ Open http://127.0.0.1:8765. The [tests](tests) use fixtures and need no key. The
 For the separate Streamlit workbench, run `python data/fetch_real_reviews.py` then `python -m streamlit run app.py`. The optional Groq workflow there needs a local key. Keep secrets out of Git.
 
 For Vercel, copy the contents of web/ to the deployment root alongside api/pulse.py, src/, data/__init__.py and data/fetch_real_reviews.py. Use Python 3.12 and server-requirements.txt as requirements.txt. Only enable hosted generation after configuring provider access and usage controls. Set GROQ_API_KEY server-side or PULSE_GATEWAY_ENABLED=1 with Vercel OIDC and eligible credits.
+
+
+## Release checks
+
+Run `python -m unittest discover -s tests` from this directory. Use full HTTPS store links. Imports are samples. Check cited reviews before relying on a brief. Include `vercel.json` at the deployment root for the browser headers.
