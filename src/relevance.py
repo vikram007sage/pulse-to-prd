@@ -6,7 +6,7 @@ from src.hybrid_retriever import HINGLISH_BRIDGES
 # Small, auditable vocabulary. Expand for retrieval, require a real mention for display.
 GROUPS = {
     "playback": "video videos playback reels reel autoplay buffering buffers fullscreen",
-    "glitch": "glitches glitchy freezes freeze froze frozen freezing crashing crash crashed crashes hangs hanging stuck bugs bug stutters laggy lag",
+    "glitch": "glitches glitchy freezes freeze froze frozen freezing crashing crash crashed crashes hangs hanging stuck bugs bug stutters laggy lag reset resets restarting restarts",
     "login": "logins signin otp verification",
     "payment": "payments debit debited deducted paid transaction transactions upi",
     "refund": "refunds refunded reimbursement",
@@ -40,6 +40,19 @@ def search_terms(question):
         terms.update(GROUPS.get(key,"").split())
     return keys," ".join(sorted(terms))
 
+def playback_problem(sentence, require_problem):
+    """Keep presentation, sound and stability complaints distinct from video moderation."""
+    topics = concepts(sentence)
+    if "playback" not in topics:
+        return False
+    quality = re.search(r"\b(blurry|pixelated|grainy|not clear|poor quality|low quality|out of sync|no sound|muted|distorted|black screen|blank screen)\b", sentence)
+    if quality or "glitch" in topics:
+        return True
+    viewing = re.search(r"\b(playback|play(?:ing)?|watch(?:ing)?|full[ -]?screen|buffer\w*|loading|sound|audio|stops?|paus\w*|won.t load)\b", sentence)
+    negative = re.search(r"\b(no longer|can.t|cannot|won.t|doesn.t|not|never|unable|stops?|black|buffer\w*|broken|error|issues?|problems?|fail\w*)\b", sentence)
+    return bool(viewing and (not require_problem or negative))
+
+
 def matches(question,keys,text):
     found=concepts(text)&keys
     if any(x in question.lower() for x in ("paisa kat gaya","paise kat gaye","wapas nahi")):
@@ -54,13 +67,8 @@ def matches(question,keys,text):
         return "glitch" in found and "glitch" in keys and bool(re.search(r"\bor\b",question,re.I))
     if "playback" in found and ("playback" in question.lower() or keys & {"glitch","failed"}):
         # A mention of posting a video is different from a failure while watching one.
-        for sentence in re.split(r"[.?!\n]",text.lower()):
-            if "playback" not in concepts(sentence):
-                continue
-            if re.search(r"\b(playback|play(?:ing)?|watch(?:ing)?|full[ -]?screen|buffer\w*|black screen|loading|sound|audio|stops?|paus\w*|won.t load)\b",sentence) or "glitch" in concepts(sentence):
-                if not keys & {"glitch","failed"} or re.search(r"\b(no longer|can.t|cannot|won.t|doesn.t|not|never|unable|stops?|black|buffer\w*|broken|error|issues?|problems?|fail\w*)\b",sentence) or "glitch" in concepts(sentence):
-                    return True
-        return False
+        return any(playback_problem(s,keys & {"glitch","failed"})
+                   for s in re.split(r"[.?!\n]",text.lower()))
     if len(specific)>=3 and not any(x in question.lower() for x in HINGLISH_BRIDGES) and not re.search(r"\bor\b",question,re.I):
         return len(found)>=2
     return True

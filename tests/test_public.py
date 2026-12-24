@@ -66,3 +66,11 @@ class TestPublicWorkflow(unittest.TestCase):
             x=analyze(dict(query="app issues in playback, or glitches",text="5 Very good app for entertainment!",generate=True))
             self.assertFalse(x["hits"])
             model.assert_not_called()
+
+    def test_video_quality_and_reset(self):
+        reviews = ("1 The app resets when I view saved videos\n"
+                   "2 Video ar not clear and using too much data\n"
+                   "1 Account banned for making videos and no reply from support\n"
+                   "5 Very good app for entertainment")
+        x=analyze(dict(query="app issues in playback, or glitches",text=reviews))
+        self.assertEqual({h["review_id"] for h in x["hits"]},{"REV-001","REV-002"})

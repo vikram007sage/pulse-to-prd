@@ -25,7 +25,7 @@
 <div class="compare"><div><small>FIRST TRY</small><strong>17 reviews</strong>Generic praise ranked first.</div><div><small>REPLAY AFTER THE FIX</small><strong>0 matches</strong>The 14-review sample contained no playback complaints.</div></div>
 <p>The store sample changed between runs. I ran both versions on the same second batch of 14 reviews. The old search returned two unrelated compliments. One review mentioned making videos, but it was about account moderation.</p>
 <p>I found two problems. The importer threw away short reviews, and the search let a word like “app” count as evidence. I kept short comments and added a topic check for each result. I also fixed a rule that read “feed” as “fee.”</p>
-<p>When I added two separate test comments about freezing and full-screen playback, Pulse found both. That checks this particular failure. Other wording can still slip through.</p>
+<p>When I added two separate test comments about freezing and full-screen playback, Pulse found both. Then I checked a larger import by hand. I had missed a complaint about unclear video and another about the app resetting. I added those cases to the tests too. The search still depends on words and phrases I’ve accounted for.</p>
 <a href="https://github.com/vikram007sage/pulse-to-prd/blob/main/tests/test_public.py">Read the Facebook test ↗</a></div></section>
 <section id="engine"><div class="rail"><small>04 &nbsp; / &nbsp; HOW I BUILT IT</small><h2>From a search to a draft</h2></div><div>
 <p>“Paisa kat gaya” and “money deducted” share no words. I added common Hinglish phrases to the search and combined exact word matches with similar spellings. Pulse then checks each candidate before a PM chooses what goes in the brief.</p>
