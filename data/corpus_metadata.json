@@ -1,0 +1,23 @@
+{
+  "fetched_at_utc": "2026-12-23T19:00:26Z",
+  "total_reviews": 450,
+  "by_app": {
+    "Blinkit": 74,
+    "PhonePe": 57,
+    "Splitwise": 96,
+    "Swiggy": 74,
+    "Zepto": 79,
+    "Zomato": 70
+  },
+  "by_platform": {
+    "App Store (IN)": 343,
+    "Google Play (IN)": 107
+  },
+  "by_rating": {
+    "1": 230,
+    "2": 28,
+    "3": 16,
+    "4": 22,
+    "5": 154
+  }
+}
