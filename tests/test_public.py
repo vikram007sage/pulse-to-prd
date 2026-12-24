@@ -16,7 +16,7 @@ class TestPublicWorkflow(unittest.TestCase):
     def test_import_only_uses_store_identifiers(self):
         with patch("api.pulse.fetch_play_store_india_reviews",return_value=[]) as play:
             store_rows("https://play.google.com/store/apps/details?id=org.example.maps")
-            play.assert_called_once_with("org.example.maps","org.example.maps",count=50)
+            play.assert_called_once_with("org.example.maps","org.example.maps",count=150)
         with self.assertRaises(ValueError):
             store_rows("https://example.com/store/apps/details?id=org.example.maps")
 
@@ -30,6 +30,7 @@ class TestPublicWorkflow(unittest.TestCase):
         answer=analyze(dict(text=sample,query='paisa kat gaya aur wapas nahi aaya',
                             generate='extract',selected=['REV-001']))
         self.assertEqual(answer['blocked'],['REV-006'])
+        self.assertEqual({h['review_id'] for h in answer['hits']},{'REV-001','REV-002'})
         self.assertIn('[REV-001]',answer['summary'])
         self.assertIn(answer['summary'].split('] ')[1],answer['rows'][0]['review_text'])
 
@@ -51,3 +52,17 @@ class TestPublicWorkflow(unittest.TestCase):
         self.assertTrue(x["browse"])
         self.assertEqual(dict(x["topics"])["battery"],2)
         self.assertEqual(x["low"],2)
+
+    def test_facebook_query(self):
+        q="app issues in playback, or glitches"
+        unrelated="5 Very good app for entertainment!\n5 The best app of social media\n1 Banned for making videos and support did not respond\n1 My feed is full of ads"
+        self.assertFalse(analyze(dict(query=q,text=unrelated))["passed"])
+        x=analyze(dict(query=q,text=unrelated+"\n1 Constantly freezes and shuts down\n2 Videos no longer fill the screen in full screen mode"))
+        self.assertEqual({h["review_id"] for h in x["hits"]},{"REV-005","REV-006"})
+        self.assertEqual(classify_funnel_stage_deterministic("My feed is full of ads"),"Feed & ads")
+
+    def test_generic_hits_do_not_justify_generation(self):
+        with patch("api.pulse.draft") as model:
+            x=analyze(dict(query="app issues in playback, or glitches",text="5 Very good app for entertainment!",generate=True))
+            self.assertFalse(x["hits"])
+            model.assert_not_called()

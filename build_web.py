@@ -17,8 +17,8 @@ items=[
  "The verifier checks review IDs and quoted text against the retrieved records. It flags broad percentage claims. A valid ID alone cannot prove the model’s interpretation.",
  "src/triage_engine.py","line_rids = cls.REV_ID_PATTERN",3),
 ("05   What happens when nothing matches?",
- "Try lunar rover telemetry on the delivery example. A weak match stops the workflow before a model sees the question.",
- "src/hybrid_retriever.py","strong_chunks = [",3),
+ "When every candidate fails the topic check, Pulse leaves the brief empty. Try searching for lunar rover telemetry in the example.",
+ "api/pulse.py","relevant = [h for h",3),
 ("06   What if a review tells the AI to ignore its instructions?",
  "The sixth example contains a fake instruction. The filter sets it aside before indexing. Rules catch known patterns and can miss new wording.",
  "api/pulse.py",'blocked = [r["review_id"]',4)]

@@ -2,42 +2,42 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PulseToPRD · Find the problem in app reviews</title>
 <link rel="stylesheet" href="pulse.css">
-<header><nav><a class="brand" href="./"><svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="9" fill="#3853e9"/><path d="M4 16h5l3-9 5 16 3-9h6" fill="none" stroke="white" stroke-width="2.3"/></svg>PulseToPRD</a><a href="#engine">How it works</a><a href="https://github.com/vikram007sage/pulse-to-prd">GitHub ↗</a></nav></header>
+<header><nav><a class="brand" href="./"><svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="9" fill="#3853e9"/><path d="M4 16h5l3-9 5 16 3-9h6" fill="none" stroke="white" stroke-width="2.3"/></svg>PulseToPRD</a><a href="case.html">Case study</a><a href="https://github.com/vikram007sage/pulse-to-prd">GitHub ↗</a></nav></header>
 <main>
-<div class="intro"><div><small>PRODUCT RESEARCH &nbsp; / &nbsp; ARYAN RAJAK</small><h1>What went wrong<br>for your users?</h1>
-<p>Search your app reviews, compare reports of the same problem and draft a fix you can test.</p></div>
-<aside><small>WHY I BUILT THIS</small><p>“Paisa kat gaya” and “money deducted” can describe the same failed payment. A word search can miss that connection. I built Pulse to find both and show the reviews behind each suggestion.</p></aside></div>
+<div class="intro"><div><h1>Search app reviews</h1>
+<p>Find reviews about a problem, choose the ones that explain it and write a short plan for what to fix.</p></div>
+<aside><b>First time here?</b><p>Try the sample below or <a href="case.html#examples">see the examples I tried</a>. You can use search, summaries and downloads without an AI key.</p></aside></div>
 <form id="searchForm" class="panel">
 <div class="steps"><b>1 &nbsp; Choose reviews</b><div class="switch"><button type="button" data-tab="store" aria-pressed="true">App link</button><button type="button" data-tab="own">CSV or text</button><button type="button" data-tab="demo">Try an example</button></div></div>
 <div id="store"><label for="link">Google Play or Apple App Store listing</label><input type="url" id="link" placeholder="https://play.google.com/store/apps/details?id=…">
-<p class="hint">Fetch up to 50 recent reviews from the India storefront. Availability varies by app. For another region, import your export.</p></div>
+<p class="hint">A link brings in a small sample from India, up to 150 reviews. You may get only a handful. The reviews you see first in the store may be missing. Paste those reviews or upload a CSV to include them.</p></div>
 <div id="own" hidden><label for="paste">Paste one rated review per line or load a CSV</label>
-<textarea id="paste" rows="4" placeholder="1 Payment failed but my bank charged me.&#10;2 Still no refund after three days."></textarea>
+<textarea id="paste" rows="4" placeholder="1 The app freezes when I open it.&#10;2 Videos no longer fill the screen."></textarea>
 <input type="file" id="file" accept=".csv,.txt"><p class="hint">Up to 450 reviews in English or Romanized Hindi. Use a rating from 1–5 and review_text. <a href="example.csv" download>Get sample CSV ↓</a></p></div>
-<div id="demo" hidden><p>Six fictional reviews for a delivery app. Can Pulse find an English complaint when you ask in Hinglish?</p><details><summary>Read the six inputs</summary><pre id="sample"></pre></details></div>
-<label for="query">2 &nbsp; What do you want to investigate? (optional)</label>
-<div class="ask"><input id="query" maxlength="240" placeholder="Leave blank to discover common words"><button class="primary" id="go">Find reviews →</button></div>
-<div class="chips"><button type="button">Payment failed</button><button type="button">Late delivery</button><button type="button">Login OTP</button><button type="button">Subscription</button></div>
-<p class="hint">Search runs on the server. Use public or de-identified reviews. Pulse does not save your input. AI runs only when you request a draft.</p>
+<div id="demo" hidden><p>I wrote six sample reviews to test the search. The question below means “Money was deducted and never came back.” Press Find reviews, then choose the comments you want to summarize.</p><details><summary>Read the six inputs</summary><pre id="sample"></pre></details></div>
+<label for="query">2 &nbsp; Search for a problem (optional)</label>
+<div class="ask"><input id="query" maxlength="240" placeholder="Describe the problem in a few words"><button class="primary" id="go">Find reviews →</button></div>
+<p class="hint">Leave this blank to browse the reviews first. You can then pick a word or type your own question.</p>
+<p class="hint">Use public reviews or remove personal information first. Pulse processes your text on the server and doesn’t save it to a review database.</p>
 </form>
 <p id="notice" role="status"></p>
 <div id="results" hidden>
 <div class="steps"><h2 id="title">Evidence</h2><button id="save">Export reviews ↓</button></div>
-<p id="topicsLabel"></p><div class="chips" id="topics"></div><p id="stats"></p><p id="gate"></p>
-<div id="clusters"></div><div class="split" id="analysis"><div><h2>Check the matches</h2><p class="hint">Select the reviews that belong together. Expand a card to compare the search methods.</p><div id="hits"></div></div>
+<p class="coverage" id="coverage"></p><p id="topicsLabel"></p><div class="chips" id="topics"></div><p id="stats"></p><p id="gate"></p>
+<details id="rankBox"><summary>How would Pulse prioritize these matches?</summary><div id="clusters"></div></details><div class="split" id="analysis"><div><h2>Choose the reviews</h2><p class="hint">Read each comment before ticking it. Only the ones you choose will go into your brief.</p><div id="hits"></div></div>
 <section class="panel"><small>PRODUCT DECISION</small><h2>What should we try?</h2><p id="selection"></p><button id="extract" class="primary">Summarize evidence</button>
-<p class="hint">TextRank selects original sentences. Edit them below or ask a model to suggest a fix.</p>
+<p class="hint">Start here. This pulls out up to three sentences from the selected reviews and adds their IDs. Fill in the rest yourself or use an AI draft.</p>
+<details id="aiHelp"><summary>Optional · Ask AI to draft a fix</summary>
+<p class="hint">AI suggests a problem statement, a check, a possible fix and a way to measure it. A new draft replaces the text below. Read it against the reviews before exporting.</p>
+<p class="hint" id="localInfo">On-device drafting uses a model built into supported browsers. It may require a download. Pulse checks the resulting draft against the selected review IDs on its server.</p>
 <button id="local" hidden>Draft on this device</button> <button id="generate" hidden>Draft with AI</button>
 <details id="byok"><summary>Use your own Groq key</summary>
-<p class="hint">Optional. Your browser sends the key, question and selected text directly to Groq for inference. The key is cleared from the field when used. The draft returns to Pulse for citation checks. Your Groq plan applies.</p>
+<p class="hint">Groq runs the model online. An API key lets this request use your Groq account. Your browser sends the key, your question and selected excerpts directly to Groq. Pulse clears the field after use and checks the returned draft. Your account limits and charges apply. <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Get a key from Groq ↗</a></p>
 <input type="password" id="groq" autocomplete="off" aria-label="Your Groq API key" placeholder="Groq API key"><button id="direct" type="button">Draft using Groq</button></details>
 <p class="hint" id="provider">Sends your question and up to 900 characters per selected review to Vercel AI Gateway and Google Gemini. Remove personal information first.</p>
-<p id="ai" role="status"></p>
+</details><p id="ai" role="status"></p>
 <div id="fields"></div><button id="download">Download brief ↓</button></section></div>
 <details><summary>Inspect the full import</summary><div id="raw"></div></details></div>
-<section id="engine"><small>UNDER THE HOOD</small><h2>How does a review become a product decision?</h2>
-<p>On 18 questions written for the original 450 reviews, hybrid search found the intended review in the first five results 18 times. Word search found it 17 times. These are development checks. Try your own wording above.</p>
-<div id="code"></div>
-<p><a href="archive.html">Explore the original six-app index and evaluation ↗</a></p></section>
+<p class="hint"><a href="case.html#examples">See the examples I tried →</a> &nbsp; · &nbsp; <a href="case.html#engine">How I built Pulse →</a></p>
 <footer>Aryan Rajak · IIT Kharagpur <a href="https://aryan-rajak-product.vercel.app/">All projects ↗</a></footer>
 </main><script src="snippets.js"></script><script src="pulse.js"></script></html>

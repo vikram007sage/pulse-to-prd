@@ -33,6 +33,10 @@ FUNNEL_WEIGHTS: Dict[str, float] = {
     "Onboarding/Auth": 1.20,
     "Search & Discovery": 1.10,
     "Other": 1.0,
+    "Video playback": 1.0,
+    "App stability": 1.0,
+    "Feed & ads": 1.0,
+    "Notifications": 1.0,
 }
 
 # Published Groq reference list prices (USD per 1M tokens) for equivalent production cost estimation
@@ -92,21 +96,32 @@ def load_groq_client(env_path: Optional[str | Path] = None) -> Groq:
 
 
 def classify_funnel_stage_deterministic(text: str) -> str:
-    """Deterministic fallback/seed classifier across the 6 consumer product funnel stages."""
+    """Use token boundaries so feed cannot trigger fee, or late trigger on plate."""
     t = text.lower()
     scores: Dict[str, int] = {stage: 0 for stage in FUNNEL_WEIGHTS}
 
-    if any(k in t for k in ["upi", "payment", "autopay", "debit", "deducted", "kat gaya", "transaction", "bank", "gpay", "paytm", "wallet", "mandate"]):
+    def contains(phrases):
+        return any(re.search(r"\b"+re.escape(k)+r"\b", t) for k in phrases)
+
+    if contains(["video","videos","playback","reel","reels","full screen","fullscreen","buffering"]):
+        scores["Video playback"] += 4
+    if contains(["glitch","glitches","crash","crashes","crashing","freezes","freezing","frozen","hangs","shuts down","lag"]):
+        scores["App stability"] += 3
+    if contains(["feed","ads","adverts","advertisements","sponsored"]):
+        scores["Feed & ads"] += 2
+    if contains(["notification","notifications","alerts"]):
+        scores["Notifications"] += 3
+    if contains(["upi", "payment", "autopay", "debit", "deducted", "kat gaya", "transaction", "bank", "gpay", "paytm", "wallet", "mandate"]):
         scores["Payment/UPI"] += 3
-    if any(k in t for k in ["refund", "support", "customer care", "chatbot", "bot", "ticket", "agent", "helpdesk", "escalation", "wapas nahi"]):
+    if contains(["refund", "support", "customer care", "chatbot", "bot", "ticket", "agent", "helpdesk", "escalation", "wapas nahi"]):
         scores["Support/Refunds"] += 3
-    if any(k in t for k in ["fee", "handling", "surge", "rain", "platform fee", "cart", "free cash", "coupon", "hidden charge", "faltu charge", "gst", "checkout", "daily limit", "paywall", "ad cooldown"]):
+    if contains(["fee", "handling", "surge", "rain", "platform fee", "cart", "free cash", "coupon", "hidden charge", "faltu charge", "gst", "checkout", "daily limit", "paywall", "ad cooldown"]):
         scores["Cart & Fee Transparency"] += 3
-    if any(k in t for k in ["delivery", "late", "delay", "rider", "cold", "spilled", "missing item", "rotten", "expired", "10 min", "10-min", "55 min", "sla", "order not delivered"]):
+    if contains(["delivery", "late", "delay", "rider", "cold", "spilled", "missing item", "rotten", "expired", "10 min", "10-min", "55 min", "sla", "order not delivered"]):
         scores["Fulfillment/SLA"] += 3
-    if any(k in t for k in ["otp", "login", "sign in", "signup", "account blocked", "verification", "onboarding", "phone number"]):
+    if contains(["otp", "login", "sign in", "signup", "account blocked", "verification", "onboarding", "phone number"]):
         scores["Onboarding/Auth"] += 3
-    if any(k in t for k in ["search", "filter", "menu", "catalog", "out of stock", "ui", "lag", "crash", "dark mode", "navigation", "recommendation"]):
+    if contains(["search", "filter", "menu", "catalog", "out of stock", "ui", "dark mode", "navigation", "recommendation"]):
         scores["Search & Discovery"] += 2
 
     best_stage = max(scores.items(), key=lambda kv: (kv[1], FUNNEL_WEIGHTS[kv[0]]))[0]

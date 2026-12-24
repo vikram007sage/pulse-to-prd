@@ -127,13 +127,13 @@ def fetch_itunes_india_reviews(app_name: str, app_id: str, max_pages: int = 3) -
                 version_raw = entry.get("im:version", {}).get("label", "unknown")
 
                 full_text = f"{title}. {body}" if title and title.lower() not in body.lower() else body
-                if len(full_text) < 25:
+                if not full_text:
                     continue
                 try:
                     rating = int(rating_raw)
                 except ValueError:
                     rating = 3
-                date_str = updated_raw[:10] if updated_raw else datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                date_str = updated_raw[:10] if updated_raw else ""
                 collected.append(
                     {
                         "app_name": app_name,
@@ -194,14 +194,14 @@ def fetch_play_store_india_reviews(app_name: str, play_id: str, count: int = 60)
             if not isinstance(rev, list) or len(rev) < 6:
                 continue
             body = clean_text(str(rev[4] or ""))
-            if len(body) < 25:
+            if not body:
                 continue
             rating = int(rev[2]) if isinstance(rev[2], int) else 3
             ts_pair = rev[5]
             if isinstance(ts_pair, list) and ts_pair and isinstance(ts_pair[0], (int, float)):
                 date_str = datetime.fromtimestamp(ts_pair[0], tz=timezone.utc).strftime("%Y-%m-%d")
             else:
-                date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                date_str = ""
             version_raw = str(rev[10]) if len(rev) > 10 and rev[10] else "unknown"
             collected.append(
                 {
@@ -264,7 +264,7 @@ def fetch_reddit_india_threads() -> List[Dict[str, Any]]:
                 if isinstance(created_utc, (int, float)):
                     date_str = datetime.fromtimestamp(created_utc, tz=timezone.utc).strftime("%Y-%m-%d")
                 else:
-                    date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                    date_str = ""
 
                 # Infer equivalent 1-5 user satisfaction rating conservatively from complaint/praise tone,
                 # or mark explicit community thread score mapping (1-2 for acute complaint, 3 for discussion)

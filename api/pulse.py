@@ -15,6 +15,7 @@ import requests
 from data.fetch_real_reviews import fetch_itunes_india_reviews, fetch_play_store_india_reviews
 from src.hybrid_retriever import HybridRetriever
 from src.extractive import summarize
+from src.relevance import search_terms, matches, IGNORE
 from src.triage_engine import (CitationVerifier, PromptInjectionGuard, PulseTriageEngine,
                                detect_sarcasm_and_churn, classify_funnel_stage_deterministic)
 
@@ -27,18 +28,18 @@ def store_rows(link):
     if url.hostname == "apps.apple.com":
         match = re.search(r"/id(\d{5,12})(?:/|$)", url.path)
         if match:
-            return fetch_itunes_india_reviews(match[1], match[1], max_pages=1)
+            return fetch_itunes_india_reviews(match[1], match[1], max_pages=3)
     if url.hostname == "play.google.com":
         package = parse_qs(url.query).get("id", [""])[0]
         if re.fullmatch(r"[A-Za-z][\w]*(?:\.[A-Za-z][\w]*)+", package):
-            return fetch_play_store_india_reviews(package, package, count=50)
+            return fetch_play_store_india_reviews(package, package, count=150)
     raise ValueError("Paste the full apps.apple.com or play.google.com app listing link.")
 
 
 def import_rows(payload):
     text = payload.get("text", "").strip().lstrip("\ufeff")
     if payload.get("link"):
-        rows = store_rows(payload["link"])
+        rows = store_rows(payload["link"])[:150]
         if not rows:
             raise ValueError("No recent India reviews were returned. Check the listing or use a CSV export.")
     elif text:
@@ -68,6 +69,8 @@ def import_rows(payload):
     for r in rows:
         body = " ".join((r.get("review_text") or "").split())
         if not body:
+            continue
+        if payload.get("link") and (len(body)>2500 or sum(len(x["review_text"]) for x in clean)+len(body)>150000):
             continue
         if len(body)>2500 or not re.fullmatch("[1-5]",str(r.get("rating"))):
             raise ValueError("Each review needs a rating of 1–5 and up to 2,500 characters.")
@@ -139,34 +142,36 @@ def analyze(payload, token=None):
         raise ValueError("Add more text in English or Romanized Hindi so the index has words to match.") from None
     # Let a first-time visitor inspect the vocabulary before choosing a question.
     from collections import Counter
-    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
-    stop = ENGLISH_STOP_WORDS | {"app","apps","good","bad","worst","best","very","really","just","using","used","use","like","please","great","nice","don","doesn","didn","sir","want"}
+    stop = IGNORE | {"didn","don","just","really","very","used","like"}
     counts = Counter()
     low = [r for r in clean if r["rating"] <= 3]
     for r in low or clean:
         words = sorted(set(re.findall(r"[a-z]{3,}",r["review_text"].lower()))-stop)
         counts.update(words)
-    topics = counts.most_common(8)
+    topics = [(word,n) for word,n in counts.most_common() if n>1 and not re.search(r"(.)\1\1",word)][:8]
     if not q:
         return dict(rows=rows,blocked=blocked,topics=topics,low=len(low),browse=True)
-    hits = index.retrieve_hybrid(q, top_k=8)
+    keys, expanded = search_terms(q)
+    candidates = index.retrieve_hybrid(expanded, top_k=len(clean)) if keys else []
     baseline = index.retrieve_vector_only(q, top_k=8)
     ranks = {h.review_id:i+1 for i,h in enumerate(baseline)}
-    hits = [h for h in hits if h.relevance_tier!="low"]
-    passed, reason = index.has_sufficient_evidence(hits,q)
+    relevant = [h for h in candidates if matches(q,keys,h.review_text)]
+    hits = relevant[:8]
+    passed = bool(hits)
+    reason = "Topic matched" if passed else "Try another phrase, inspect the import or upload more reviews."
     evidence = []
     for h in hits:
         sarcasm, leaving = detect_sarcasm_and_churn(h.review_text,h.rating)
         evidence.append(dict(**h.to_dict(),sarcasm=sarcasm,leaving=leaving,
                              stage=classify_funnel_stage_deterministic(h.review_text),
                              baseline=ranks.get(h.review_id)))
-    result = dict(rows=rows,blocked=blocked,topics=topics,low=len(low),hits=evidence,passed=passed,reason=reason,
+    result = dict(total=len(relevant),rows=rows,blocked=blocked,topics=topics,low=len(low),hits=evidence,passed=passed,reason=reason,
                   baseline=list(ranks),clusters=[c.to_dict() for c in PulseTriageEngine.build_deterministic_clusters(hits)] if passed else [])
     result["hosted"]=bool(os.getenv("GROQ_API_KEY") or os.getenv("PULSE_GATEWAY_ENABLED")=="1")
     result["provider"]="Groq" if os.environ.get("GROQ_API_KEY") else "Google Gemini via Vercel"
     if payload.get("generate") in (True,"extract","local") and passed:
         selected = [h for h in hits if h.review_id in payload.get("selected",[])]
-        if not selected or not index.has_sufficient_evidence(selected,q)[0]:
+        if not selected or not all(matches(q,keys,h.review_text) for h in selected):
             raise ValueError("Select evidence that supports this question.")
         if payload["generate"]=="extract":
             result["summary"]=summarize(q, selected)

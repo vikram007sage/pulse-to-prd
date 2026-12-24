@@ -1,39 +1,29 @@
 # PulseToPRD
 
-[Open the app](https://pulse-aryanrajak.vercel.app/) · [See the code behind a match](https://pulse-aryanrajak.vercel.app/#engine)
+[Read my case study](https://pulse-aryanrajak.vercel.app/case.html) · [Try Pulse](https://pulse-aryanrajak.vercel.app/) · [See the examples I tried](https://pulse-aryanrajak.vercel.app/case.html#examples)
 
-A customer writes “paisa kat gaya.” Another writes “money was deducted.” If I search for the exact words in the first message, I miss the second. And if I ask an AI to summarize everything at once, I have to go back and check where its claims came from.
+I built Pulse to help product teams find problems in app reviews and decide what to investigate. Pick the comments that describe the same problem, pull out the useful sentences and write a short product brief. The review IDs travel with the brief so someone else can check the evidence.
 
-I built Pulse so I could start with a question, read the strongest matches side by side and take a short, sourced decision into a product discussion. — Aryan Rajak
+## Try it with your own app
 
-## Try the failure that led to the project
+1. Paste a Google Play or Apple App Store link. Pulse requests up to 150 reviews from India. The store can return only a handful. It may omit older comments or the ones displayed first on the store page.
+2. To include specific reviews, paste one per line with its star rating or upload a [CSV](web/example.csv). Use up to 450 reviews in English or Romanized Hindi. Pulse removes duplicates and assigns IDs within each import.
+3. Describe the problem or leave the question empty to browse. Select the comments that belong together. **Summarize evidence** picks up to three original sentences. Complete the brief and download it alongside the review CSV.
 
-Choose **Try an example** and press **Find reviews**. The six fictional inputs include two payment problems, one sarcastic delivery review and a fake instruction. The Hinglish query finds both payment reports. The word-only baseline finds neither. Open **Why this match?** for the ranks.
+Use public or de-identified text. Pulse processes the reviews on the server without a review database. Drafting is optional. Supported browsers can run a model on the device. You can also send selected excerpts directly to Groq with your own key. The draft goes to Pulse for citation checks. Source summaries work without either option.
 
-Select both payment reports, then **Summarize evidence**. One customer says the bank deducted money. Another says support cannot find the order. Before proposing a refund button, I would check whether both systems agree on the transaction state. I would track duplicate debits per pending transaction alongside completed retries. Those are proposed checks, not measured improvements.
+## The Facebook search I got wrong
 
-Try **Late delivery** to see the sarcasm flag. Try **lunar rover telemetry** to see Pulse decline a question.
+I searched for “app issues in playback, or glitches.” The first result praised the app. The search gave too much weight to generic words, and my old classifier saw “fee” inside “feed.”
 
-## Use your app
+I saved a second sample of 14 reviews. The old search returned two unrelated compliments. The new filter rejected both. A [separate test](tests/test_public.py) adds two complaints about freezing and full-screen video to make sure relevant comments still appear. This test covers a particular failure. Other wording can still confuse the system.
 
-- Paste an Apple App Store or Google Play listing. The importer requests recent public reviews from the India storefront. It can return fewer than 50 or none. Store feeds and response formats can change.
-- Or paste one review per line starting with its rating. A [CSV like this one](web/example.csv) works for any app or region. Use up to 450 reviews in English or Romanized Hindi. Exact duplicate text is collapsed.
-- Leave the question blank to see words in lower-rated reviews. Click one to search. Export a CSV, or choose supporting records and download a Markdown decision brief. IDs belong to this import. Keep the CSV alongside the brief.
+## How it works
 
-Use public or de-identified feedback. The Python endpoint processes text in memory. Pulse has no review database. A local browser model, when available, can propose a change. The browser sends the draft back for checks. Optional Groq generation sends the question and selected excerpts directly to Groq using your own key. The key stays out of Pulse's API. Hosted generation requires a configured provider.
-
-## What the code actually checks
-
-| Question | Implementation | Limitation |
-|---|---|---|
-| Can it find different wording? | [Hinglish expansion, BM25, word and character TF-IDF, reciprocal rank fusion](src/hybrid_retriever.py) | A small phrase dictionary misses unfamiliar expressions. |
-| Is “superfast” praise? | [Sarcasm and leaving cues](src/triage_engine.py) combine rating and phrase rules. | One star alone says nothing about whether someone left. |
-| What should I inspect first? | Count × max(0.5, 5 − mean stars) × stage weight. Three one-star payment reports score 19.2. | These are assumptions applied to the selected search results. |
-| Can a model make up REV-999? | [CitationVerifier](src/triage_engine.py) checks IDs, long quotes and common population claims. | A valid citation can still be misinterpreted. |
-| Can I ask about an unrelated feature? | The [evidence check](src/hybrid_retriever.py) runs before generation. | Overlapping words can still mislead it. |
-| Can a review give the AI orders? | [Screening](api/pulse.py) removes known spam and instruction patterns before indexing. | Rules cannot catch every attempt. |
-
-[TextRank](src/extractive.py) ranks sentences by similarity to the question and to other sentences, penalizing repetition. It returns the source wording with IDs. Generative drafting is a separate step. Review every proposal before acting.
+- [Import](data/fetch_real_reviews.py) keeps short comments and requests one Google Play batch or up to three Apple pages. The search uses the returned sample only.
+- [Retrieval](src/hybrid_retriever.py) combines BM25 with word and character TF-IDF by reciprocal rank fusion. [Topic matching](src/relevance.py) checks each review using a small phrase dictionary, including Hinglish. It can miss unfamiliar synonyms.
+- [Triage](src/triage_engine.py) flags possible sarcasm and language about leaving. Stage weights are my assumptions. Scores describe up to eight displayed results, not the prevalence of a problem across an app.
+- [TextRank](src/extractive.py) selects sentences. [The endpoint](api/pulse.py) screens incoming instructions and checks model citations. A valid ID cannot guarantee a correct interpretation.
 
 ## Reproduce the checks
 
@@ -44,7 +34,7 @@ python build_web.py
 python serve.py
 ~~~
 
-Open http://127.0.0.1:8765. The [15 tests](tests) use fixtures and need no key. The [historical evaluation](evals/offline.json) used 18 questions written for the original 450 reviews. Hybrid search found 18 target IDs in the first five, word search 17. These are development checks on that snapshot. A fresh import will assign different IDs.
+Open http://127.0.0.1:8765. The [tests](tests) use fixtures and need no key. The [historical evaluation](evals/offline.json) used 18 questions written for the original 450 reviews. Hybrid search found 18 target IDs in the first five, word search 17. These are development checks on that snapshot. A fresh import will assign different IDs.
 
 For the separate Streamlit workbench, run `python data/fetch_real_reviews.py` then `python -m streamlit run app.py`. The optional Groq workflow there needs a local key. Keep secrets out of Git.
 

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulseToPRD · Aryan Rajak</title>
+<link rel="stylesheet" href="case.css"></head><body>
+<nav><a href="https://aryan-rajak-product.vercel.app/#work">← Aryan Rajak</a><a href="https://github.com/vikram007sage/pulse-to-prd">GitHub ↗</a><a class="cta" href="./">Open Pulse ↗</a></nav>
+<main><header><div><small>INDEPENDENT PROJECT &nbsp; / &nbsp; PRODUCT &amp; ENGINEERING</small>
+<h1>PulseToPRD</h1>
+<p class="lead">I built a tool for product teams to find recurring problems in app reviews and write a short plan for what to fix.</p>
+<p>Paste an app link or bring your own reviews. You can read the comments behind each finding, pick the ones that belong together and take them into a product discussion.</p>
+<div class="links"><a class="cta" href="./">Try the live product ↗</a><a href="#examples">See what I tried ↓</a></div></div>
+<figure><small>FROM THE ORIGINAL REVIEWS &nbsp; / &nbsp; PARAPHRASED</small>
+<div class="slip"><small>SPLITWISE &nbsp; · &nbsp; REV-003</small><p>A reviewer objected to the four-entry daily limit and the prompt to pay.</p></div>
+<div class="arrow">↓</div><div class="slip solution"><small>WHAT I WOULD TEST</small><p>Show how many free entries are left before someone starts adding a bill.</p></div>
+<figcaption>A proposed change. I haven’t tested it with Splitwise users.</figcaption></figure></header>
+<section><div class="rail"><small>01 &nbsp; / &nbsp; THE PROBLEM</small><h2>What should a PM do with a bad review?</h2></div>
+<div><p>A low rating tells me someone was frustrated. It doesn’t tell me whether a feature broke, a rule surprised them, or both.</p><p>Take the expense limit. Removing it would change the business model. Making it visible earlier is a smaller experiment. Before choosing either, I’d want to see whether other people described the same surprise.</p>
+<p>That’s why I put the original comments beside the draft. A PM can remove a weak match, question a suggested fix and keep the review IDs attached when they export the brief.</p></div></section>
+<section id="examples"><div class="rail"><small>02 &nbsp; / &nbsp; MY EXAMPLES</small><h2>Here’s what I tried.</h2></div><div>
+<p>I started with 450 reviews from the Indian App Store and Google Play listings for Blinkit, Zepto, Swiggy, Zomato, PhonePe and Splitwise. These are three of the questions I explored.</p>
+<div class="tabs" id="examplesList"></div><div class="example" aria-live="polite"><small id="source"></small><h3 id="ask"></h3>
+<p id="review"></p><b>What I’d try</b><p id="try"></p><b>What I’d measure</b><p id="measure"></p><a id="open">See the review in my sample →</a></div>
+<p class="fine">I paraphrased 18 reviews for public use. The other records show keywords and ratings only. These proposals haven’t been shipped by the apps.</p></div></section>
+<section><div class="rail"><small>03 &nbsp; / &nbsp; A SEARCH THAT FAILED</small><h2>Why did a five-star review come up first?</h2></div><div>
+<p>I pasted Facebook’s Google Play link and searched for <em>“app issues in playback, or glitches.”</em> Pulse put “Very good app for entertainment!” at the top and selected it for the brief.</p>
+<div class="compare"><div><small>FIRST TRY</small><strong>17 reviews</strong>Generic praise ranked first.</div><div><small>REPLAY AFTER THE FIX</small><strong>0 matches</strong>The 14-review sample contained no playback complaints.</div></div>
+<p>The store sample changed between runs. I ran both versions on the same second batch of 14 reviews. The old search returned two unrelated compliments. One review mentioned making videos, but it was about account moderation.</p>
+<p>I found two problems. The importer threw away short reviews, and the search let a word like “app” count as evidence. I kept short comments and added a topic check for each result. I also fixed a rule that read “feed” as “fee.”</p>
+<p>When I added two separate test comments about freezing and full-screen playback, Pulse found both. That checks this particular failure. Other wording can still slip through.</p>
+<a href="https://github.com/vikram007sage/pulse-to-prd/blob/main/tests/test_public.py">Read the Facebook test ↗</a></div></section>
+<section id="engine"><div class="rail"><small>04 &nbsp; / &nbsp; HOW I BUILT IT</small><h2>From a search to a draft</h2></div><div>
+<p>“Paisa kat gaya” and “money deducted” share no words. I added common Hinglish phrases to the search and combined exact word matches with similar spellings. Pulse then checks each candidate before a PM chooses what goes in the brief.</p>
+<p>These snippets come from the Python code that runs Pulse. Open any question to see the relevant function.</p><div id="code"></div>
+<details><summary>How did I check the search?</summary><p>I wrote 18 questions about the original 450 reviews and picked one review I expected each question to find. In the earlier search, the target appeared in the first five results 18 times with hybrid search and 17 times with word search.</p><p>That test missed the Facebook problem. It didn’t penalize unrelated results alongside a useful one. I now test whether unrelated praise is rejected as well.</p><a href="https://github.com/vikram007sage/pulse-to-prd/blob/main/evals/offline.json">Original results ↗</a></details></div></section>
+<section><div class="rail"><small>05 &nbsp; / &nbsp; LIMITS</small><h2>What I can’t conclude</h2></div><div><p>A store link gives me a small, changing sample from India. It can miss older reviews and the comments shown first on a store page. For a specific period, I’d use a CSV export.</p><p>A one-star review doesn’t prove a customer left. A high priority score doesn’t prove a fix is worth building. And a valid review ID doesn’t guarantee an AI draft interpreted it correctly.</p>
+<p>I designed the workflow and built the Python search, checks and web app with AI coding assistance. I haven’t measured whether using Pulse improves a team’s product decisions.</p>
+<div class="links"><a class="cta" href="./">Try your own app ↗</a><a href="https://github.com/vikram007sage/pulse-to-prd">Read the source ↗</a></div></div></section>
+</main>
+<script src="snippets.js"></script>
+<script>
+const examples=[
+['Splitwise','003','When do people find out about the limit?','One user objected to the daily cap and the prompt to pay. I can’t tell from this alone whether an earlier warning would help.','Show remaining free entries before a person starts a bill.','How often people abandon an expense after starting it, alongside upgrades.'],
+['Swiggy','022','Can food arrive before the train leaves?','The train left before the passenger received the food. I’d compare the promised arrival with the actual departure.','Stop offering train delivery when the estimated arrival is too close to departure.','Missed handoffs per train order, alongside orders declined by the new rule.'],
+['PhonePe','032','Why did someone pay twice?','The first payment stayed pending. The sender retried and reported that both transfers eventually went through.','Show the latest status of the first transfer before offering a retry.','Duplicate successful transfers per pending payment, alongside successful retries.']]
+const get=id=>document.getElementById(id)
+for(const [app,id,question,review,change,metric] of examples){
+ const b=document.createElement('button');b.textContent=app;get('examplesList').append(b)
+ b.onclick=()=>{for(const t of get('examplesList').children)t.setAttribute('aria-pressed',String(t===b))
+ for(const [k,v] of Object.entries({source:app+' · REV-'+id+' / PARAPHRASE',ask:question,review,try:change,measure:metric}))get(k).textContent=v
+ get('open').href='archive.html#REV-'+id}
+}
+get('examplesList').firstChild.click()
+for(const [title,desc,file,line,code] of snippets){
+ const block=document.createElement('details');get('code').append(block)
+ for(const [tag,text] of [['summary',title.slice(5)],['p',desc],['pre',code],['a','Read the function ↗']]){
+ const n=document.createElement(tag);n.textContent=text;block.append(n)
+ if(tag==='a')n.href='https://github.com/vikram007sage/pulse-to-prd/blob/main/'+file+'#L'+line
+ }}
+</script></body></html>

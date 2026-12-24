@@ -12,11 +12,6 @@ for(const [key,label] of Object.entries(labels)){
   node('label',label,$('fields')).htmlFor=key
   const box=node('textarea','',$('fields'));box.id=key;box.rows=3;box.oninput=refresh
 }
-for(const [title,desc,file,line,code] of snippets){
-  const block=node('details','',$('code'))
-  node('summary',title,block);node('p',desc,block);node('pre',code,block)
-  node('a','Read the Python source ↗',block).href='https://github.com/vikram007sage/pulse-to-prd/blob/main/'+file+'#L'+line
-}
 $('sample').textContent=example
 function reset(newData=false){
   epoch++; $('groq').value=''; if(newData)reviewSet=null
@@ -48,7 +43,7 @@ $('searchForm').onsubmit=async e=>{
   e.preventDefault()
   if(mode==='store'&&!$('link').value.trim()){$('notice').textContent='Paste a store link or choose Try an example.';return}
   reset();const id=epoch;question=$('query').value.trim();$('go').disabled=true
-  $('notice').textContent='Checking the reviews and comparing both searches…'
+  $('notice').textContent=mode==='store'&&!reviewSet?'Requesting a sample from the store…':'Searching your reviews…'
   const input=reviewSet?{rows:reviewSet}:mode==='store'?{link:$('link').value.trim()}:{text:mode==='own'?$('paste').value:example}
   try{
     const x=await call({...input,query:question})
@@ -59,42 +54,51 @@ $('searchForm').onsubmit=async e=>{
 }
 function render(x){
   $('generate').hidden=!x.hosted
+  $('provider').hidden=!x.hosted
+  $('localInfo').textContent='This browser does not offer on-device drafting. You can still summarize reviews or use Groq.'
   $('provider').textContent=x.hosted?'Hosted drafting sends the question and up to 900 characters per selected review to '+x.provider+'. Use only de-identified text.':'Source summaries need no key. For a generated proposal, use Groq or a compatible browser with on-device AI.'
   if(window.LanguageModel)LanguageModel.availability().then(status=>{
     $('local').hidden=status==='unavailable'
+    if(status!=='unavailable')$('localInfo').textContent='On-device drafting runs a model in this browser. It may need a download. Pulse checks the draft on its server before showing it.'
     $('local').textContent=status==='available'?'Draft on this device':'Download browser model & draft'
   }).catch(()=>{})
   $('results').hidden=false;chosen.clear()
-  $('topicsLabel').textContent=x.topics.length?'Words in '+(x.low?x.low+' reviews rated 1–3 stars':'the imported reviews')+' · choose a word to search':'Try a specific question above.'
+  const dates=x.rows.map(r=>r.date).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort()
+  $('coverage').textContent=x.rows.length+' unique reviews · '+(mode==='store'?x.rows[0].platform+' · '+x.rows[0].app_name+(dates.length?' · '+dates[0]+' to '+dates.at(-1):'')+' · Only this sample was searched.':mode==='demo'?'Fictional practice data':'Your import')+(x.blocked.length?' · '+x.blocked.length+' screened out':'')
+  $('rankBox').hidden=!x.passed
+  $('topicsLabel').textContent=x.topics.length?'Words in '+(x.low?x.low+' reviews rated 1–3 stars':'the imported reviews')+' · choose a word to search':x.browse?'No repeated terms stood out. Open the full import or type a search above.':''
   $('topics').replaceChildren()
   for(const [word,count] of x.topics){
     const b=node('button',word+' · '+count,$('topics'))
     b.onclick=()=>{$('query').value=word;$('searchForm').requestSubmit()}
   }
   $('analysis').hidden=!!x.browse
+  $('hits').replaceChildren();$('aiHelp').open=false;$('byok').open=false;$('rankBox').open=false
   $('analysis').style.display=x.browse?'none':''
   $('raw').replaceChildren()
   for(const r of x.rows)node('p',r.review_id+' · '+r.rating+'★ '+(x.blocked.includes(r.review_id)?'[screened out] ':'')+r.review_text,$('raw'))
   if(x.browse){
     $('title').textContent='Explore your reviews'
-    $('stats').textContent=x.rows.length+' unique reviews · '+x.blocked.length+' screened out. Counts show how many reviews mention each word.'
+    $('stats').textContent=x.topics.length?'Counts show how many reviews mention each word.':''
     $('clusters').replaceChildren();$('gate').textContent='';$('results').scrollIntoView();return
   }
-  $('title').textContent=x.passed?'Evidence for “'+question+'”':'Too little evidence'
-  $('stats').textContent=x.rows.length+' unique reviews · '+x.blocked.length+' screened out · '+x.hits.length+' matches in the top eight · '+x.baseline.length+' word-only results'+(mode==='demo'?' · Fictional example':'')
-  $('gate').textContent=x.passed?'':'No draft will be generated. '+x.reason+' Try a phrase from the imported reviews.'
+  $('title').textContent=x.passed?'Matches for “'+question+'”':'No relevant reviews found'
+  $('stats').textContent=x.passed?'Showing '+x.hits.length+' of '+x.total+' matching reviews. Check that they describe the same problem.':''
+  $('gate').textContent=x.passed?'':'I couldn’t find support for “'+question+'” in these '+x.rows.length+' reviews. Try another phrase or paste the reviews you saw. This doesn’t rule out the problem.'
+  $('analysis').style.display=x.passed?'':'none'
+  $('analysis').hidden=!x.passed
   for(const k of ['hits','clusters'])$(k).replaceChildren()
   for(const c of x.clusters){
     const card=node('div','',$('clusters'))
     node('b',c.funnel_stage+' · '+c.pm_priority_score,card)
     node('span',c.incident_volume+' × '+Math.max(.5,5-c.avg_rating).toFixed(2)+' severity × '+c.funnel_weight+' weight',card)
   }
-  if(x.clusters.length)node('p','Priority uses only these matches. Weights reflect product assumptions. A higher score suggests where to look first.',$('clusters')).className='hint'
+  if(x.clusters.length)node('p','Each score multiplies the number of displayed reviews by rating severity and a weight I chose for the issue type. It’s a starting point for discussion. It can’t predict lost customers.',$('clusters')).className='hint'
   x.hits.forEach((h,i)=>{
     const card=node('div','',$('hits'));card.className='card'
     const line=node('label',h.review_id+' · '+h.rating+'★ · '+h.stage,card)
     const checkbox=document.createElement('input');checkbox.type='checkbox';line.prepend(checkbox)
-    if(i===0&&x.passed){checkbox.checked=true;chosen.add(h.review_id)}
+    checkbox.setAttribute('aria-label','Include '+h.review_id)
     checkbox.disabled=!x.passed
     checkbox.onchange=()=>{
       epoch++
@@ -144,10 +148,9 @@ async function compose(generate){
     if(id!==epoch)return
     if(x.summary){
       $('problem').value=x.summary
-      $('ai').textContent='Source sentences selected by question relevance and TextRank. Add your proposed change below.'
+      $('ai').textContent='I pulled these sentences from your selection. Check the wording and add your proposed change.'
       return
     }
-    if(id!==epoch)return
     if(!x.draft?.fields)throw Error(x.draft?.error||'Insufficient evidence.')
     for(const k in labels)$(k).value=x.draft.fields[k]
     $('ai').textContent='Draft by '+x.draft.model+' · IDs checked: '+x.draft.verified.join(', ')+'. Check the interpretation yourself before sharing.'
@@ -164,7 +167,7 @@ $('save').onclick=()=>{
 }
 $('download').onclick=()=>{
   const origin=mode==='demo'?'Fictional example':mode==='store'?$('link').value:'Imported feedback'
-  const report=['# '+question,origin,...Object.keys(labels).map(k=>'## '+labels[k]+'\n'+$(k).value),'## Selected evidence',
+  const report=['# '+question,origin,'Selected '+chosen.size+' of '+reviewSet.length+' imported reviews. This is a sample.',...Object.keys(labels).map(k=>'## '+labels[k]+'\n'+$(k).value),'## Selected evidence',
     ...reviewSet.filter(r=>chosen.has(r.review_id)).map(r=>'> ['+r.review_id+'] '+r.rating+'★ '+r.review_text.replace(/[<>[\]!*_\x60]/g,'\\$&'))]
   save('decision.md',report.join('\n\n'),'text/markdown')
 }
